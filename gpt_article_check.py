@@ -14,6 +14,8 @@ import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
+MIN_ARTICLE_CHARS = 5000
+
 
 class Article(HTMLParser):
     def __init__(self, body):
@@ -168,8 +170,8 @@ def main():
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
     article = Article(body)
     size = len(re.sub(r'\s', '', ''.join(article.text)))
-    if not 7600 <= size <= 8800:
-        raise SystemExit(f'本文 {size}字。通常記事は8,000字前後（7,600〜8,800字）に整えてください。')
+    if size < MIN_ARTICLE_CHARS:
+        raise SystemExit(f'本文 {size:,}字。通常記事は{MIN_ARTICLE_CHARS:,}字以上が必要です。')
     host = urlsplit(os.environ.get('WP_SITE', '')).hostname
     for href in article.links:
         url = urlsplit(href.strip())
@@ -204,7 +206,7 @@ def main():
     content = run_check(scripts, 'content_check.py', args.article, '--type', args.article_type,
                         '--keyword', args.keyword, directory=directory)
     machine = run_check(scripts, 'score_article.py', args.article, '--keyword', args.keyword,
-                        '--images', 'h2', '--min-chars', 7600, directory=directory)
+                        '--images', 'h2', '--min-chars', MIN_ARTICLE_CHARS, directory=directory)
     if '同じ文末が' in machine:
         raise SystemExit('文末が続く箇所を自然な完結文に言い直してください。')
     reports = '\n\n'.join((style, content, machine, '==== 出典URL付き事実メモ ====\n' + args.facts.read_text(encoding='utf-8')))
