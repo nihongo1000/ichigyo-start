@@ -14,7 +14,8 @@ import base64, hashlib, io, json, os, re, sys, tarfile, urllib.error, urllib.par
 
 SLUG = "ichigyo-state"
 TITLE = "ichigyo の記録（消さないでください・非公開）"
-HEAD = "ICHIGYO_STATE_V1"
+LEGACY_HEAD = "ICHIGYO_STATE_V1"
+HEAD = "ICHIGYO_STATE_V2"
 KEEP_EXT = (".md", ".csv", ".json", ".txt")
 SKIP_DIRS = {"scripts", "generated", "shots", "fonts", ".git", "tool", "__pycache__"}
 MAX_FILE = 300_000
@@ -26,7 +27,8 @@ SKIP_PREFIX = ("tools/rewrite/",)
 KIT_OWNED = ("wp_auto/style/ichigyo_", "wp_auto/prompts/article_types/", "wp_auto/prompts/local_article.md",
              "wp_auto/prompts/rank_article.md", "wp_auto/ranking_tool/")
 MAX_TOTAL = 4_000_000
-SECRET_VARS = ("WP_APP_PASSWORD", "MUSE_API_KEY", "GSC_SA_JSON", "ICHIGYO_PASS", "RAKKO_API_KEY")
+SECRET_VARS = ("WP_APP_PASSWORD", "MUSE_API_KEY", "GSC_SA_JSON", "ICHIGYO_PASS", "RAKKO_API_KEY",
+               "PLACES_API_KEY", "MAPS_EMBED_KEY", "BRAVE_API_KEY")
 
 
 def die(msg):
@@ -128,25 +130,63 @@ def pack(work):
     return blob
 
 
+def state_cipher(salt):
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        die("FAIL state_crypto_missing")
+    password = os.environ.get("ICHIGYO_PASS")
+    if not password:
+        die("ENV_MISSING ICHIGYO_PASS")
+    key = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600_000)
+    return AESGCM(key)
+
+
+def encode_state(blob):
+    salt = os.urandom(16)
+    nonce = os.urandom(12)
+    cipher = state_cipher(salt)
+    sealed = salt + nonce + cipher.encrypt(nonce, blob, HEAD.encode())
+    sha = hashlib.sha256(sealed).hexdigest()[:16]
+    return f"{HEAD} sha={sha}\n" + base64.b64encode(sealed).decode(), sha
+
+
+def decode_state(raw):
+    first, _, b64 = raw.strip().partition("\n")
+    version, sep, want = first.partition(" sha=")
+    if version not in (HEAD, LEGACY_HEAD) or not sep:
+        die("FAIL state_broken")
+    try:
+        stored = base64.b64decode("".join(b64.split()), validate=True)
+    except ValueError:
+        die("FAIL state_broken")
+    if hashlib.sha256(stored).hexdigest()[:16] != want:
+        die("FAIL state_broken")
+    if version == LEGACY_HEAD:
+        return stored, want
+    if len(stored) < 44:
+        die("FAIL state_broken")
+    cipher = state_cipher(stored[:16])
+    from cryptography.exceptions import InvalidTag
+    try:
+        return cipher.decrypt(stored[16:28], stored[28:], HEAD.encode()), want
+    except InvalidTag:
+        die("FAIL state_decrypt")
+
+
 def push(work):
-    blob = pack(work)
-    sha = hashlib.sha256(blob).hexdigest()[:16]
-    content = f"{HEAD} sha={sha}\n" + base64.b64encode(blob).decode()
+    content, sha = encode_state(pack(work))
     old = find_page()
-    # 新しいページを作って確かめてから古いページを消す（WordPress の古い版が積み重ならないように）
-    tmp_slug = SLUG + "-new"
-    for p in call("GET", "pages", query={"slug": tmp_slug, "status": "private,draft", "per_page": 5}) or []:
-        call("DELETE", f"pages/{p['id']}", query={"force": "true"})
-    new = call("POST", "pages", {"title": TITLE, "slug": tmp_slug, "status": "private", "content": content})
-    back = call("GET", f"pages/{new['id']}", query={"context": "edit"})
-    raw = (back or {}).get("content", {}).get("raw", "")
-    if f"sha={sha}" not in raw.split("\n", 1)[0]:
-        call("DELETE", f"pages/{new['id']}", query={"force": "true"})
-        die("FAIL state_not_saved")
     if old:
-        call("DELETE", f"pages/{old['id']}", query={"force": "true"})
-    call("POST", f"pages/{new['id']}", {"slug": SLUG})
-    print(f"STATE_SAVED {sha} page={new['id']} kb={len(content)//1024}")
+        if old.get("status") != "private":
+            die("FAIL state_not_private")
+        decode_state(old.get("content", {}).get("raw", ""))
+    route = f"pages/{old['id']}" if old else "pages"
+    saved = call("POST", route, {"title": TITLE, "slug": SLUG, "status": "private", "content": content})
+    back = call("GET", f"pages/{saved['id']}", query={"context": "edit"})
+    if back.get("status") != "private" or back.get("content", {}).get("raw", "").strip() != content:
+        die("FAIL state_not_saved")
+    print(f"STATE_SAVED {sha} page={saved['id']} kb={len(content)//1024}")
 
 
 def pull(work):
@@ -154,14 +194,7 @@ def pull(work):
     if not page:
         print("NO_STATE")
         return
-    raw = page.get("content", {}).get("raw", "").strip()
-    first, _, b64 = raw.partition("\n")
-    if not first.startswith(HEAD):
-        die("FAIL state_broken")
-    blob = base64.b64decode("".join(b64.split()))
-    want = first.split("sha=")[-1].strip()
-    if hashlib.sha256(blob).hexdigest()[:16] != want:
-        die("FAIL state_broken")
+    blob, want = decode_state(page.get("content", {}).get("raw", ""))
     os.makedirs(work, exist_ok=True)
     with tarfile.open(fileobj=io.BytesIO(blob)) as tar:
         for m in tar.getmembers():
