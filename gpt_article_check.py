@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 from html import unescape
 from html.parser import HTMLParser
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -37,9 +38,10 @@ LIST = re.compile(r'<!--\s*wp:list(?=\s|-->)[^>]*-->')
 SKIP = ('まとめ', 'おわりに', 'さいごに', '最後に', 'よくある質問', 'FAQ', 'Q&A')
 
 
-def check_layout(body):
+def check_layout(body, image_roles=None):
     headings = list(HEAD.finditer(body))
-    heading_images = {}
+    heading_images = Counter()
+    seen_media = set()
     expected_h3 = Counter()
     real_h3 = Counter()
     expected_h2 = []
@@ -63,20 +65,33 @@ def check_layout(body):
         for image in IMAGE.finditer(section):
             src = re.search(r'\bsrc="([^"]+)"', image[0])
             name = Path(unquote(urlsplit(unescape(src[1])).path)).name if src else ''
-            if name.startswith(('h2_', 'h3_illust_')):
+            native_role = ('h3-diagram' if name.startswith('h3_illust_')
+                           else 'h2-photo' if name.startswith('h2_') else None)
+            if image_roles is None:
+                role = native_role
+            else:
+                media = re.match(r'<!--\s*wp:image\s+([^\n]*?)\s*-->', image[0])
+                identifier = str(json.loads(media[1]).get('id')) if media else ''
+                role = image_roles.get(identifier)
+                if not role or identifier in seen_media or (native_role and native_role != role):
+                    raise SystemExit('本文画像と画像の役割一覧が一致しません。')
+                seen_media.add(identifier)
+            if role:
                 if parent_is_end or not prefix.startswith(image[0]):
                     raise SystemExit('画像の位置が見出し直下の規則と一致しません。')
                 prefix = prefix[len(image[0]):].lstrip()
-                heading_images[image[0]] = heading_images.get(image[0], 0) + 1
-                if name.startswith('h2_') and heading[1] == '2':
+                heading_images[image[0]] += 1
+                if role == 'h2-photo' and heading[1] == '2':
                     real_h2.append(index)
-                elif name.startswith('h3_illust_') and heading[1] == '3':
+                elif role == 'h3-diagram' and heading[1] == '3':
                     real_h3[index] += 1
                 else:
                     raise SystemExit('写真・図解と見出しの階層が一致しません。')
     if not expected_h2 or expected_h2 != real_h2 or expected_h3 != real_h3:
         raise SystemExit('H2写真またはH3図解の枚数・配置を確認してください。')
-    if Counter(m[0] for m in IMAGE.finditer(body)) != Counter(heading_images):
+    if image_roles is not None and seen_media != image_roles.keys():
+        raise SystemExit('画像の役割一覧に本文にない画像があります。')
+    if Counter(m[0] for m in IMAGE.finditer(body)) != heading_images:
         raise SystemExit('見出し直下の写真・図解以外の本文画像があります。')
 
 
@@ -136,6 +151,8 @@ def main():
     p.add_argument('--research-log', type=Path, required=True)
     p.add_argument('--save', action='store_true', help='検査済み本文をWordPressに下書き保存する')
     p.add_argument('--featured-media', type=int)
+    p.add_argument('--image-roles', type=Path,
+                   help='既存下書きの読み取り検査用。画像IDとh2-photo/h3-diagramの対応を記したJSON')
     args = p.parse_args()
     if os.environ.get('ICHIGYO_AI') != 'gpt':
         p.error('ICHIGYO_AI=gpt が必要です。')
@@ -162,7 +179,21 @@ def main():
         raise SystemExit('本文に出典欄があります。根拠は記事外の事実メモへ移してください。')
     if not args.facts.is_file() or not re.search(r'^- .+｜.+｜\s*https?://\S+', args.facts.read_text(encoding='utf-8'), re.M):
         raise SystemExit('出典URLを含む事実メモが必要です。')
-    check_layout(body)
+    roles = None
+    if args.image_roles:
+        if args.save:
+            p.error('--image-roles は読み取り検査にだけ使えます。')
+        try:
+            roles = json.loads(args.image_roles.read_text(encoding='utf-8'))
+            if not isinstance(roles, dict) or any(
+                not re.fullmatch(r'[1-9][0-9]*', key) or role not in ('h2-photo', 'h3-diagram')
+                for key, role in roles.items()
+            ):
+                raise ValueError
+        except (OSError, ValueError):
+            p.error('--image-roles には画像IDと役割のJSONオブジェクトを指定してください。')
+    check_layout(body, roles)
+    print(f'ARTICLE_LAYOUT_OK chars={size} external_links=0')
     directory = args.article.parent
     research = run_check(scripts, 'research_check.py', args.research_log, directory=directory)
     if not research.rstrip().endswith('RESEARCH_OK'):
