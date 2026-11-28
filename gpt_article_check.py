@@ -115,11 +115,7 @@ def score_independently(scripts, args, title, reports):
     original = strict_score.run_ai
 
     def request(task, command, *, input, **kwargs):
-        instruction = (
-            '甘くつけない。満点は例外的。くり返しは文末だけでなく、'
-            '同じ動詞・同じ言い回し・同じ助言や結論も数える。'
-        )
-        return original(task, command, input=input + '\n\n' + instruction + '\n\n' + reports, **kwargs)
+        return original(task, command, input=input + '\n\n' + reports, **kwargs)
 
     strict_score.run_ai = request
     argv = sys.argv
@@ -168,6 +164,8 @@ def main():
     title, body = header[1], original[header.end():]
     if '<!-- wp:' not in body:
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
+    from gpt_prose import require_prose
+    require_prose(body)
     article = Article(body)
     size = len(re.sub(r'\s', '', ''.join(article.text)))
     if size < MIN_ARTICLE_CHARS:
@@ -200,7 +198,7 @@ def main():
     research = run_check(scripts, 'research_check.py', args.research_log, directory=directory)
     if not research.rstrip().endswith('RESEARCH_OK'):
         raise SystemExit('調査ログを確認してください。')
-    style = run_check(scripts, 'style_check.py', args.article, directory=directory)
+    style = run_check(scripts, 'style_check.py', args.article, '--gpt-prose', directory=directory)
     if not re.search(r'^結果: FAIL 0件\b', style, re.M):
         raise SystemExit('文体検査のFAILを修正してください。')
     content = run_check(scripts, 'content_check.py', args.article, '--type', args.article_type,
