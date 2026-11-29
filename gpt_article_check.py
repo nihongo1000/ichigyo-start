@@ -220,7 +220,27 @@ def main():
             raise SystemExit('WP_SITE に HTTPS の接続先が必要です。')
         import wp_post
         wp = wp_post.WP()
-        wp.req('GET', f'/media/{args.featured_media}', query={'_fields': 'id'})
+        from gpt_eyecatch import PHOTO_TITLE, read_settings, require_photo_title
+        if read_settings().get('featured') == PHOTO_TITLE:
+            from io import BytesIO
+            from urllib.error import URLError
+            from urllib.request import Request, urlopen
+            media = wp.req('GET', f'/media/{args.featured_media}', query={'_fields': 'id,source_url'})
+            url = media.get('source_url', '')
+            if urlsplit(url).scheme != 'https':
+                raise SystemExit('EYECATCH_NG 登録済み画像のHTTPS URLを確認してください。')
+            try:
+                with urlopen(Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=20) as response:
+                    if urlsplit(response.geturl()).scheme != 'https':
+                        raise SystemExit('EYECATCH_NG 登録済み画像の接続先を確認してください。')
+                    image = response.read(8_000_001)
+            except (URLError, OSError, ValueError):
+                raise SystemExit('EYECATCH_NG 登録済み画像を読み戻せません。') from None
+            if len(image) > 8_000_000:
+                raise SystemExit('EYECATCH_NG 登録済み画像のサイズを確認してください。')
+            require_photo_title(BytesIO(image))
+        else:
+            wp.req('GET', f'/media/{args.featured_media}', query={'_fields': 'id'})
         candidates = wp.all('/posts', {'search': title, 'context': 'edit',
                                        'status': 'draft,pending,private,future,publish', '_fields': 'id,status,title'})
         if any(item['title']['raw'] == title for item in candidates):

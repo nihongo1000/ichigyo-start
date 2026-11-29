@@ -8,6 +8,7 @@ import sys
 from types import SimpleNamespace
 
 from gpt_article_check import SKIP
+from gpt_eyecatch import PHOTO_TITLE, read_settings, request_photo_title, visual_rules, with_visual_rules
 
 
 BODY_RULES = """通常記事の仕上げ条件:
@@ -38,7 +39,9 @@ def configure(config):
     config.setdefault('H3図解設定', {}).update({'有効': True, '最大枚数': 3})
 
 
-def install(runner, bridge, configured_type):
+def install(runner, bridge, configured_type, settings=None, topic=""):
+    settings = settings or {}
+    rules = visual_rules(settings, topic)
     make_config = runner.make_config
     file_response = bridge.file_response
 
@@ -46,6 +49,8 @@ def install(runner, bridge, configured_type):
         path = make_config(*args, **kwargs)
         config = json.loads(path.read_text(encoding='utf-8'))
         configure(config)
+        if settings.get('featured') == PHOTO_TITLE:
+            config.setdefault('アイキャッチ設定', {}).update({'モード': 'template', '文字入れ': True})
         path.write_text(json.dumps(config, ensure_ascii=False), encoding='utf-8')
         return path
 
@@ -57,6 +62,8 @@ def install(runner, bridge, configured_type):
         )
         if task in ('文章', '執筆') and article_prompt:
             system = (system or '') + '\n\n' + BODY_RULES
+        if task == '画像' and isinstance(prompt, str):
+            prompt = with_visual_rules(prompt, rules)
         return file_response(task, system, prompt, metadata)
 
     def load_module(spec):
@@ -112,6 +119,13 @@ def install(runner, bridge, configured_type):
 
                 cls.generate_h3_illust_image = diagram
 
+                if settings.get('featured') == PHOTO_TITLE:
+                    def featured_photo(self, keyword, title, article=""):
+                        # 画像の指示には画像ブリッジでブログの描写設定を付ける。
+                        return request_photo_title(bridge, keyword, title)
+
+                    cls.generate_image = featured_photo
+
         spec.loader = ArticleLoader()
         return module
 
@@ -131,7 +145,8 @@ def main():
     import ichigyo_ai
     import ichigyo_cloud_run
     from kw_type import configured_type
-    install(ichigyo_cloud_run, ichigyo_ai, configured_type)
+    topic = sys.argv[sys.argv.index('--keyword')+1] if '--keyword' in sys.argv else ''
+    install(ichigyo_cloud_run, ichigyo_ai, configured_type, read_settings(), topic)
     ichigyo_cloud_run.main()
 
 
