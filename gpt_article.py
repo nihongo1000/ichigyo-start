@@ -38,7 +38,7 @@ def configure(config):
     config.setdefault('H3図解設定', {}).update({'有効': True, '最大枚数': 3})
 
 
-def install(runner, bridge):
+def install(runner, bridge, configured_type):
     make_config = runner.make_config
     file_response = bridge.file_response
 
@@ -69,8 +69,18 @@ def install(runner, bridge):
             def exec_module(self, target):
                 loader.exec_module(target)
                 cls = target.GeminiWordPressUnified
+                detect_type = cls.detect_article_type
                 generate = cls.generate_h3_illust_image
                 insert_h2 = cls.insert_images_after_h2
+
+                def article_type(self, keyword, competitor_titles=None):
+                    kind = configured_type(keyword)
+                    if kind is None:
+                        return detect_type(self, keyword, competitor_titles)
+                    return {'type': kind, 'confidence': 1.0, 'signals': ['ブログの型指定'],
+                            'template_path': f'type_{kind.lower()}.txt'}
+
+                cls.detect_article_type = article_type
 
                 def photos(self, article, keyword, headings, max_images=3):
                     eligible = [heading for heading in headings if not any(word in heading for word in SKIP)]
@@ -120,7 +130,8 @@ def main():
     sys.path.insert(0, str(scripts))
     import ichigyo_ai
     import ichigyo_cloud_run
-    install(ichigyo_cloud_run, ichigyo_ai)
+    from kw_type import configured_type
+    install(ichigyo_cloud_run, ichigyo_ai, configured_type)
     ichigyo_cloud_run.main()
 
 
