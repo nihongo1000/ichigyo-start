@@ -115,8 +115,8 @@ def require_photo_title(path):
 
 
 def request_photo_title(bridge, keyword, article_title, rules=''):
-    system = ('記事の主題を正確に表す日本語の短い見出しを作る。1〜2行、各行は目安13文字以内。'
-              'JSONだけを返す。キーは title と subtitle。subtitle は必要なときだけ18字程度、不要なら空文字。'
+    system = ('記事の主題を正確に表す日本語の短い見出しを作る。1〜2行、各行は12文字以内。'
+              'JSONだけを返す。キーは title と subtitle。subtitle は必要なときだけ16字以内、不要なら空文字。'
               '主題と地名は記事名に合わせる。改行はJSONのエスケープで表す。')
     request = {'記事のタイトル': article_title, '検索語': keyword}
     try:

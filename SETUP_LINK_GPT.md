@@ -14,7 +14,7 @@ GPT版は `gpt/v1` の部品で実行します。`ICHIGYO_AI=gpt` のときは�
 新規記事の作業ごとに最新の暗号化記録を復元し、`ICHIGYO_STATE_DIR` にその絶対パスを設定します。展開した部品から公開側の補助スクリプトを使うときは、`PYTHONPATH` に `gpt/v1` の作業パスを加えます。この手順を手動と予約実行の両方で行います。
 
 - 暗号化記録内の `wp_auto/image_settings.json` の `featured` が `photo_title` なら、アイキャッチは写真＋短い日本語タイトルです。`anime` または設定ファイルがないブログには従来の生成経路を使います。`body_illustrations: anime` は本文の図・イラストをアニメ風に保つ設定です。本文に元から必要な写真・公式キャプチャにはそれぞれの記事の型の手順を使います。
-- 生成する写真と本文の図・イラストに、`visual_rules.default` の服装・髪型・小道具・背景の指示を適用します。`visual_rules.exceptions` の項目は検索語が `terms` の語に一致する記事だけに `instructions` を適用します。通常記事の画像ブリッジと地域記事の画像コマンドは、この設定を読みます。親GPTが手作業で画像を生成する経路でも、`python3 "$GPT_KIT/gpt_eyecatch.py" instructions --topic "$KEYWORD"` の出力を各画像の指示に加えます。生成後は拡大して実際の描写を点検し、条件と違う画像は作り直します。
+- 生成する写真と本文の図・イラストに、`visual_rules.default` の服装・髪型・小道具・背景の指示を適用します。`visual_rules.exceptions` の項目は検索語に `terms` の語を含む記事だけに `instructions` を適用します。通常記事の画像ブリッジと地域記事の画像コマンドは、この設定を読みます。親GPTが手作業で画像を生成する経路でも、`python3 "$GPT_KIT/gpt_eyecatch.py" instructions --topic "$KEYWORD"` の出力を各画像の指示に加えます。生成後は拡大して実際の描写を点検し、条件と違う画像は作り直します。
 - 写真版は文字のない写真を先に生成し、`gpt_eyecatch.py` が短いタイトルと必要なら補足1行を日本語フォントで重ねます。通常記事は `gpt_article.py` のアイキャッチ処理を使います。地域・ランキングなどは `gpt_eyecatch.py generate "$KIT/scripts" "$IMG/eyecatch.png" --title "$TITLE" --topic "$KEYWORD"` を実行し、応答ファイルへ返して再実行します。文字のない写真を既に作った場合は `gpt_eyecatch.py compose <写真> "$IMG/eyecatch.png" --title "<短いタイトル>"` を使います。タイトルは1〜2行で、誤字、はみ出し、切れ、読みやすさを確認します。
 - `gpt_eyecatch.py check <画像>` の合格と目視確認を済ませた画像だけを登録します。写真版を指定したブログでは通常記事の保存経路は登録済み画像を読み戻して合成マーカーを確かめ、地域記事などの `wp_post.py` は保存前に `eyecatch.png` を検査します。下書きのアイキャッチIDが選んだ画像と一致することを確認してから公開へ進みます。ブログ固有の描写指示は暗号化記録に保存します。
 
