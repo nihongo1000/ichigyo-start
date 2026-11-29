@@ -3,7 +3,6 @@
 import argparse
 from collections import Counter
 from contextlib import redirect_stdout
-from html import unescape
 from html.parser import HTMLParser
 import io
 import json
@@ -12,7 +11,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
+
+from gpt_list_diagrams import IMAGE, image_role, media_id, require_list_diagrams, sections
 
 MIN_ARTICLE_CHARS = 5000
 
@@ -34,63 +35,44 @@ class Article(HTMLParser):
                 self.links.append(href)
 
 
-HEAD = re.compile(r'<h([23])\b[^>]*>(.*?)</h\1>\s*<!--\s*/wp:heading\s*-->', re.S)
-IMAGE = re.compile(r'<!--\s*wp:image\b[^\n]*?-->.*?<!--\s*/wp:image\s*-->', re.S)
-LIST = re.compile(r'<!--\s*wp:list(?=\s|-->)[^>]*-->')
 SKIP = ('まとめ', 'おわりに', 'さいごに', '最後に', 'よくある質問', 'FAQ', 'Q&A')
 
 
 def check_layout(body, image_roles=None):
-    headings = list(HEAD.finditer(body))
+    require_list_diagrams(body, image_roles)
     heading_images = Counter()
     seen_media = set()
-    expected_h3 = Counter()
-    real_h3 = Counter()
     expected_h2 = []
     real_h2 = []
-    parent_is_end = False
-    h3_lists = 0
-    for index, heading in enumerate(headings):
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
-        section = body[heading.end():end]
-        label = unescape(re.sub(r'<[^>]+>', '', heading[2])).strip()
-        if heading[1] == '2':
-            parent_is_end = any(word in label for word in SKIP)
-            if not parent_is_end and len(expected_h2) < 3:
-                expected_h2.append(index)
-        elif not parent_is_end:
-            lists = min(len(LIST.findall(section)), 3 - h3_lists)
-            if lists:
-                expected_h3[index] = lists
-                h3_lists += lists
-        prefix = section.lstrip()
-        for image in IMAGE.finditer(section):
-            src = re.search(r'\bsrc="([^"]+)"', image[0])
-            name = Path(unquote(urlsplit(unescape(src[1])).path)).name if src else ''
-            native_role = ('h3-diagram' if name.startswith('h3_illust_')
-                           else 'h2-photo' if name.startswith('h2_') else None)
-            if image_roles is None:
-                role = native_role
-            else:
-                media = re.match(r'<!--\s*wp:image\s+([^\n]*?)\s*-->', image[0])
-                identifier = str(json.loads(media[1]).get('id')) if media else ''
+    for section in sections(body):
+        if section.level == 2 and not any(word in section.title for word in SKIP) and len(expected_h2) < 3:
+            expected_h2.append(section.index)
+        prefix = section.content.lstrip()
+        diagrams = 0
+        for image in IMAGE.finditer(section.content):
+            block = image[0]
+            native_role = image_role(block)
+            role = native_role
+            if image_roles is not None:
+                identifier = media_id(block)
                 role = image_roles.get(identifier)
                 if not role or identifier in seen_media or (native_role and native_role != role):
                     raise SystemExit('本文画像と画像の役割一覧が一致しません。')
                 seen_media.add(identifier)
-            if role:
-                if parent_is_end or not prefix.startswith(image[0]):
-                    raise SystemExit('画像の位置が見出し直下の規則と一致しません。')
-                prefix = prefix[len(image[0]):].lstrip()
-                heading_images[image[0]] += 1
-                if role == 'h2-photo' and heading[1] == '2':
-                    real_h2.append(index)
-                elif role == 'h3-diagram' and heading[1] == '3':
-                    real_h3[index] += 1
-                else:
-                    raise SystemExit('写真・図解と見出しの階層が一致しません。')
-    if not expected_h2 or expected_h2 != real_h2 or expected_h3 != real_h3:
-        raise SystemExit('H2写真またはH3図解の枚数・配置を確認してください。')
+            if not role:
+                continue
+            if not prefix.startswith(block):
+                raise SystemExit('画像の位置が見出し直下の規則と一致しません。')
+            prefix = prefix[len(block):].lstrip()
+            heading_images[block] += 1
+            if role == 'h2-photo' and section.level == 2:
+                real_h2.append(section.index)
+            elif role == 'h3-diagram' and section.items and diagrams == 0:
+                diagrams += 1
+            else:
+                raise SystemExit('写真・図解と見出しの対応を確認してください。')
+    if not expected_h2 or expected_h2 != real_h2:
+        raise SystemExit('H2写真の枚数・配置を確認してください。')
     if image_roles is not None and seen_media != image_roles.keys():
         raise SystemExit('画像の役割一覧に本文にない画像があります。')
     if Counter(m[0] for m in IMAGE.finditer(body)) != heading_images:

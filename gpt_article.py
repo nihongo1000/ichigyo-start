@@ -8,6 +8,7 @@ import sys
 from types import SimpleNamespace
 
 from gpt_article_check import SKIP
+from gpt_list_diagrams import image_block, missing_diagrams, require_list_diagrams
 from gpt_eyecatch import PHOTO_TITLE, read_settings, request_photo_title, visual_rules, with_visual_rules
 
 
@@ -36,7 +37,7 @@ def configure(config):
         'H2画像の文字入れ': False,
         'H2画像の最大枚数': 3,
     })
-    config.setdefault('H3図解設定', {}).update({'有効': True, '最大枚数': 3})
+    config.setdefault('H3図解設定', {}).update({'有効': True, '最大枚数': 0})
 
 
 def install(runner, bridge, configured_type, settings=None, topic=""):
@@ -118,6 +119,25 @@ def install(runner, bridge, configured_type, settings=None, topic=""):
                         self.h3_list_illust_char = original_file
 
                 cls.generate_h3_illust_image = diagram
+
+                def illustrate_lists(self, article, keyword):
+                    insertions = []
+                    for section in missing_diagrams(article):
+                        data = self.generate_h3_illust_image(section.title, keyword, list(section.items[:5]))
+                        if not data:
+                            raise SystemExit('LIST_DIAGRAM_NG 図解を生成できませんでした。')
+                        filename = f'h3_illust_list_{section.index + 1:02d}.png'
+                        identifier, url = self.upload_image_to_wordpress(data, filename)
+                        if not identifier or not url:
+                            raise SystemExit('LIST_DIAGRAM_NG 図解を保存できませんでした。')
+                        block = image_block({'id': identifier, 'url': url}, section.title)
+                        insertions.append((section.end_heading, block))
+                    for offset, block in reversed(insertions):
+                        article = article[:offset] + '\n\n' + block + '\n\n' + article[offset:]
+                    require_list_diagrams(article)
+                    return article
+
+                cls.insert_images_after_h3_lists = illustrate_lists
 
                 if settings.get('featured') == PHOTO_TITLE:
                     def featured_photo(self, keyword, title, article=""):
