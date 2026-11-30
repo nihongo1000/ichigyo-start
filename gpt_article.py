@@ -8,6 +8,7 @@ import sys
 from types import SimpleNamespace
 
 from gpt_article_check import SKIP
+from gpt_balloons import WRITING_RULES, convert_native, read_settings as read_balloon_settings, require_balloons
 from gpt_list_diagrams import image_block, missing_diagrams, require_list_diagrams
 from gpt_eyecatch import PHOTO_TITLE, read_settings, request_photo_title, visual_rules, with_visual_rules
 
@@ -40,7 +41,7 @@ def configure(config):
     config.setdefault('H3図解設定', {}).update({'有効': True, '最大枚数': 0})
 
 
-def install(runner, bridge, configured_type, settings=None, topic=""):
+def install(runner, bridge, configured_type, settings=None, topic="", speakers=None):
     settings = settings or {}
     rules = visual_rules(settings, topic)
     make_config = runner.make_config
@@ -52,6 +53,11 @@ def install(runner, bridge, configured_type, settings=None, topic=""):
         configure(config)
         if settings.get('featured') == PHOTO_TITLE:
             config.setdefault('アイキャッチ設定', {}).update({'モード': 'template', '文字入れ': True})
+        if speakers is not None:
+            config.setdefault('吹き出し設定', {}).update({
+                '有効': True, 'スタイル': 'prompt-fukidashi/casual.txt',
+                '左キャラID': str(speakers[0]), '右キャラID': str(speakers[1]),
+            })
         path.write_text(json.dumps(config, ensure_ascii=False), encoding='utf-8')
         return path
 
@@ -63,6 +69,8 @@ def install(runner, bridge, configured_type, settings=None, topic=""):
         )
         if task in ('文章', '執筆') and article_prompt:
             system = (system or '') + '\n\n' + BODY_RULES
+            if speakers is not None:
+                system += '\n\n' + WRITING_RULES
         if task == '画像' and isinstance(prompt, str):
             prompt = with_visual_rules(prompt, rules)
         return file_response(task, system, prompt, metadata)
@@ -121,6 +129,9 @@ def install(runner, bridge, configured_type, settings=None, topic=""):
                 cls.generate_h3_illust_image = diagram
 
                 def illustrate_lists(self, article, keyword):
+                    if speakers is not None:
+                        article = convert_native(article)
+                        require_balloons(article, speakers)
                     insertions = []
                     for section in missing_diagrams(article):
                         data = self.generate_h3_illust_image(section.title, keyword, list(section.items[:5]))
@@ -166,7 +177,7 @@ def main():
     import ichigyo_cloud_run
     from kw_type import configured_type
     topic = sys.argv[sys.argv.index('--keyword')+1] if '--keyword' in sys.argv else ''
-    install(ichigyo_cloud_run, ichigyo_ai, configured_type, read_settings(), topic)
+    install(ichigyo_cloud_run, ichigyo_ai, configured_type, read_settings(), topic, read_balloon_settings())
     ichigyo_cloud_run.main()
 
 

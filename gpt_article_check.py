@@ -13,6 +13,7 @@ import subprocess
 import sys
 from urllib.parse import urlsplit
 
+from gpt_balloons import require_balloons
 from gpt_list_diagrams import IMAGE, image_role, media_id, require_list_diagrams, sections
 
 MIN_ARTICLE_CHARS = 5000
@@ -146,6 +147,7 @@ def main():
     title, body = header[1], original[header.end():]
     if '<!-- wp:' not in body:
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
+    require_balloons(body)
     from gpt_prose import require_prose
     require_prose(body)
     article = Article(body)
