@@ -32,6 +32,7 @@ def read_settings():
         raise ValueError('ブログの画像設定が不正です。')
     rules = settings.get('visual_rules', {})
     if (not isinstance(rules, dict) or not isinstance(rules.get('default', ''), str)
+            or not isinstance(rules.get('always', ''), str)
             or not isinstance(rules.get('exceptions', []), list)):
         raise ValueError('ブログの画像指示が不正です。')
     for exception in rules.get('exceptions', []):
@@ -44,10 +45,12 @@ def read_settings():
 
 def visual_rules(settings, topic):
     rules = settings.get('visual_rules', {})
+    instructions = rules.get('default', '')
     for exception in rules.get('exceptions', []):
         if any(term.casefold() in topic.casefold() for term in exception['terms']):
-            return exception['instructions']
-    return rules.get('default', '')
+            instructions = exception['instructions']
+            break
+    return '\n'.join(filter(None, (instructions, rules.get('always', ''))))
 
 
 def with_visual_rules(prompt, rules):
