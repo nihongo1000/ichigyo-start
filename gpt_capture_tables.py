@@ -4,12 +4,18 @@ import argparse
 from pathlib import Path
 import re
 
-from gpt_list_diagrams import IMAGE, media_id, plain, sections
+from gpt_list_diagrams import HEAD, IMAGE, SRC, media_id, plain, sections
 
 TABLE = re.compile(r'<!--\s*wp:table\b[^>]*?-->.*?<!--\s*/wp:table\s*-->', re.S)
 CELL = re.compile(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', re.S)
 ROW = re.compile(r'<tr\b[^>]*>(.*?)</tr>', re.S)
 RANK = re.compile(r'^(?:第\s*)?([1-9][0-9]*)\s*位(?:\s|[:：、]|$)')
+REGIONAL_IMAGE = re.compile(r'(?:^|/)(?:shot_|rank_cap_)')
+
+
+def table_headers(markup):
+    row = ROW.search(markup)
+    return [plain(x) for x in CELL.findall(row[1])] if row else []
 
 
 def require_review_capture(body, identifier):
@@ -18,8 +24,7 @@ def require_review_capture(body, identifier):
         raise SystemExit('CAPTURE_TABLE_NG 指定した公式キャプチャが本文に1枚必要です。')
     capture = matches[0]
     table = TABLE.match(body[capture.end():].lstrip())
-    row = ROW.search(table[0]) if table else None
-    if not row or [plain(x) for x in CELL.findall(row[1])] != ['項目', '内容']:
+    if not table or table_headers(table[0]) != ['項目', '内容']:
         raise SystemExit('CAPTURE_TABLE_NG 公式キャプチャの直下に「項目」「内容」の基本情報表を置いてください。')
     return capture[0]
 
@@ -40,14 +45,61 @@ def require_ranking_captures(body, identifiers):
         require_review_capture(section.content, identifier)
 
 
+def regional_school_sections(body):
+    boundaries = [h for h in HEAD.finditer(body) if int(h[1]) <= 3]
+    for i, heading in enumerate(boundaries):
+        title = plain(heading[2])
+        if heading[1] == '3' and RANK.match(title):
+            end = boundaries[i + 1].start() if i + 1 < len(boundaries) else len(body)
+            yield title, heading.end(), end
+
+
+def regional_images(section):
+    for block in IMAGE.finditer(section):
+        src = SRC.search(block[0])
+        if (src and REGIONAL_IMAGE.search(src[2])) or 'ichigyo-official-shot' in block[0]:
+            yield block
+
+
+def require_regional_capture_tables(body, expected=None):
+    schools = list(regional_school_sections(body))
+    if not schools:
+        raise SystemExit('CAPTURE_TABLE_NG 地域ランキングの順位見出しがありません。')
+    count = 0
+    for title, start, end in schools:
+        section = body[start:end]
+        tables = [table for table in TABLE.finditer(section) if table_headers(table[0]) == ['', '詳細']]
+        if len(tables) != 1:
+            raise SystemExit(f'CAPTURE_TABLE_NG {title} の基本情報表は1つ必要です。')
+        captures = list(regional_images(section))
+        if len(captures) > 1:
+            raise SystemExit(f'CAPTURE_TABLE_NG {title} の公式キャプチャが重複しています。')
+        if captures:
+            image = captures[0]
+            table = tables[0]
+            if table.start() < image.end() or section[image.end():table.start()].strip():
+                raise SystemExit(f'CAPTURE_TABLE_NG {title} の基本情報表を公式キャプチャの直下に置いてください。')
+            count += 1
+    if expected is not None and count != expected:
+        raise SystemExit(f'CAPTURE_TABLE_NG 指定した公式キャプチャが本文にそろっていません（{count}/{expected}）。')
+    return count
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('article', type=Path)
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument('--review', type=int, metavar='MEDIA_ID')
     mode.add_argument('--ranking', type=int, nargs='+', metavar='MEDIA_ID')
+    mode.add_argument('--regional', action='store_true')
+    p.add_argument('--expected', type=int, help='地域ランキングで予定した公式キャプチャ数')
     args = p.parse_args()
     body = args.article.read_text(encoding='utf-8')
+    if args.expected is not None and (not args.regional or args.expected < 0):
+        p.error('--expected は地域ランキングで0以上を指定してください。')
+    if args.regional:
+        print(f'CAPTURE_TABLE_OK {require_regional_capture_tables(body, args.expected)}')
+        return
     ids = args.ranking if args.ranking is not None else [args.review]
     if not all(i > 0 for i in ids):
         p.error('メディアIDは正の整数で指定してください。')

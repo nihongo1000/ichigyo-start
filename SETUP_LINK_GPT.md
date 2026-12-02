@@ -64,7 +64,7 @@ GPT版は `gpt/v1` の部品で実行します。`ICHIGYO_AI=gpt` のときは�
 
 - 単独の口コミ・評判記事は SETUP_LINK.md 8-5 の `review_shot.py` を使い、公式キャプチャの次のブロックを「項目」「内容」の基本情報表にします。下書き保存前から最終確認まで `gpt_article_check.py --type REVIEW` に `--official-capture-id <メディアID>` を渡します。キャプチャと表の間に段落、見出し、別の画像や空の段落があれば合格しません。既存の手順で画像を省略できる場合は `--capture-unavailable "<理由>"` を渡して報告します。
 - 固定トップのように各校のH3から紹介を始めるランキングでは、H3の次を公式キャプチャ、その次を基本情報表にします。保存前と読み戻し後の生ブロックHTMLを `python3 "$GPT_KIT/gpt_capture_tables.py" "<本文.html>" --ranking <順位順のメディアID>` で検査します。
-- SETUP_LINK.md 8-6 の地域ランキングでは、候補ごとに指定された FORM A/B/C/D の順序を使います。
+- SETUP_LINK.md 8-6 の地域ランキングでも、各教室の公式キャプチャを基本情報表（Markdownの `[[BASIC]]`）の直前に置きます。表の位置は候補ごとの FORM A/B/C/D に従い、キャプチャを表に合わせて移します。保存前と読み戻し後のブロックHTMLを `gpt_capture_tables.py "<本文.html>" --regional --expected <予定したキャプチャ数>` で確認し、`CAPTURE_TABLE_NG` が出たら公開へ進みません。GPT版の `wp_post.py publish` も画像を登録する前と下書きを保存する前にこの検査を実行します。撮影できなかった場合の代替は SETUP_LINK.md 8-6 の手順に従い、理由を報告します。
 
 ### 箇条書きのある見出しの図解を保存前に確認する
 
