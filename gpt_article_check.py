@@ -14,6 +14,7 @@ import sys
 from urllib.parse import urlsplit
 
 from gpt_balloons import require_balloons
+from gpt_capture_tables import require_review_capture
 from gpt_list_diagrams import IMAGE, image_role, media_id, require_list_diagrams, sections
 
 MIN_ARTICLE_CHARS = 5000
@@ -132,6 +133,9 @@ def main():
     p.add_argument('--research-log', type=Path, required=True)
     p.add_argument('--save', action='store_true', help='検査済み本文をWordPressに下書き保存する')
     p.add_argument('--featured-media', type=int)
+    captures = p.add_mutually_exclusive_group()
+    captures.add_argument('--official-capture-id', type=int, help='口コミ・評判の記事で使用する公式キャプチャのメディアID')
+    captures.add_argument('--capture-unavailable', help='本体の手順で公式キャプチャを省略できる場合の理由')
     p.add_argument('--image-roles', type=Path,
                    help='既存下書きの読み取り検査用。画像IDとh2-photo/h3-diagramの対応を記したJSON')
     args = p.parse_args()
@@ -147,6 +151,17 @@ def main():
     title, body = header[1], original[header.end():]
     if '<!-- wp:' not in body:
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
+    capture = None
+    if args.article_type.upper() == 'REVIEW':
+        if args.official_capture_id is not None and args.official_capture_id > 0:
+            capture = require_review_capture(body, args.official_capture_id)
+            print('CAPTURE_TABLE_OK 1')
+        elif args.official_capture_id is None and args.capture_unavailable and args.capture_unavailable.strip():
+            print('CAPTURE_TABLE_SKIPPED', args.capture_unavailable.strip())
+        else:
+            p.error('口コミ・評判の記事には --official-capture-id または --capture-unavailable が必要です。')
+    elif args.official_capture_id is not None or args.capture_unavailable is not None:
+        p.error('公式キャプチャの指定は口コミ・評判の記事で使ってください。')
     require_balloons(body)
     from gpt_prose import require_prose
     require_prose(body)
@@ -176,7 +191,8 @@ def main():
                 raise ValueError
         except (OSError, ValueError):
             p.error('--image-roles には画像IDと役割のJSONオブジェクトを指定してください。')
-    check_layout(body, roles)
+    layout_body = body.replace(capture, '', 1) if capture else body
+    check_layout(layout_body, roles)
     print(f'ARTICLE_LAYOUT_OK chars={size} external_links=0')
     directory = args.article.parent
     research = run_check(scripts, 'research_check.py', args.research_log, directory=directory)
@@ -236,6 +252,8 @@ def main():
         if (saved['status'] != 'draft' or saved['featured_media'] != args.featured_media
                 or saved['content']['raw'].strip() != body.strip()):
             raise SystemExit(f'下書き #{saved["id"]} の保存結果を確認してください。')
+        if capture:
+            require_review_capture(saved['content']['raw'], args.official_capture_id)
         print(f'DRAFT_OK {saved["id"]}')
     else:
         print(f'ARTICLE_CHECK_OK chars={size}')
