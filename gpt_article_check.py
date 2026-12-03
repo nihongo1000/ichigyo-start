@@ -40,6 +40,26 @@ class Article(HTMLParser):
 SKIP = ('まとめ', 'おわりに', 'さいごに', '最後に', 'よくある質問', 'FAQ', 'Q&A')
 
 
+def check_links(links, host, official_links, facts):
+    sources = set(re.findall(r'^- .+｜.+｜\s*(https?://\S+)', facts, re.M))
+    allowed = set(official_links)
+    if not allowed <= sources:
+        raise SystemExit('公式リンクの完全なURLを事実メモに記録してください。')
+    found = set()
+    for href in links:
+        href = href.strip()
+        url = urlsplit(href)
+        if (url.scheme and url.scheme not in ('http', 'https')) or url.username is not None:
+            raise SystemExit('本文に未対応のリンク形式があります。')
+        if url.hostname and url.hostname != host:
+            if href not in allowed or url.scheme != 'https':
+                raise SystemExit('本文に未確認の外部リンクがあります。')
+            found.add(href)
+    if found != allowed:
+        raise SystemExit('指定された公式リンクが本文にそろっていません。')
+    return len(found)
+
+
 def check_layout(body, image_roles=None):
     require_list_diagrams(body, image_roles)
     heading_images = Counter()
@@ -136,6 +156,10 @@ def main():
     captures = p.add_mutually_exclusive_group()
     captures.add_argument('--official-capture-id', type=int, help='口コミ・評判の記事で使用する公式キャプチャのメディアID')
     captures.add_argument('--capture-unavailable', help='本体の手順で公式キャプチャを省略できる場合の理由')
+    p.add_argument('--official-link', action='append', default=[], metavar='URL',
+                   help='読者が開催・営業・予約を確認するための公式HTTPS URL。事実メモと同じURLを個別に指定')
+    p.add_argument('--venue-capture-id', type=int, action='append', default=[], metavar='MEDIA_ID',
+                   help='会場案内のH3直下に置く公式キャプチャのメディアID')
     p.add_argument('--image-roles', type=Path,
                    help='既存下書きの読み取り検査用。画像IDとh2-photo/h3-diagramの対応を記したJSON')
     args = p.parse_args()
@@ -170,14 +194,27 @@ def main():
     if size < MIN_ARTICLE_CHARS:
         raise SystemExit(f'本文 {size:,}字。通常記事は{MIN_ARTICLE_CHARS:,}字以上が必要です。')
     host = urlsplit(os.environ.get('WP_SITE', '')).hostname
-    for href in article.links:
-        url = urlsplit(href.strip())
-        if (url.hostname and url.hostname != host) or (url.scheme and url.scheme not in ('http', 'https')):
-            raise SystemExit('本文に外部リンクがあります。')
     if re.search(r'参考リンク|(?:料金|数値)の出典', ''.join(article.text)):
         raise SystemExit('本文に出典欄があります。根拠は記事外の事実メモへ移してください。')
-    if not args.facts.is_file() or not re.search(r'^- .+｜.+｜\s*https?://\S+', args.facts.read_text(encoding='utf-8'), re.M):
+    facts = args.facts.read_text(encoding='utf-8') if args.facts.is_file() else ''
+    if not re.search(r'^- .+｜.+｜\s*https?://\S+', facts, re.M):
         raise SystemExit('出典URLを含む事実メモが必要です。')
+    official_count = check_links(article.links, host, args.official_link, facts)
+    venue_captures = []
+    if args.venue_capture_id:
+        identifiers = args.venue_capture_id
+        if min(identifiers) < 1 or len(set(identifiers)) != len(identifiers):
+            p.error('会場キャプチャのメディアIDは重複のない正の整数で指定してください。')
+        first_images = {
+            media_id(image[0])
+            for section in sections(body) if section.level == 3
+            if (image := IMAGE.match(section.content.lstrip()))
+        }
+        for identifier in identifiers:
+            if str(identifier) not in first_images:
+                raise SystemExit('CAPTURE_TABLE_NG 会場の公式キャプチャはH3の直下に置いてください。')
+            venue_captures.append(require_review_capture(body, identifier))
+        print(f'VENUE_CAPTURE_TABLE_OK {len(venue_captures)}')
     roles = None
     if args.image_roles:
         if args.save:
@@ -192,8 +229,10 @@ def main():
         except (OSError, ValueError):
             p.error('--image-roles には画像IDと役割のJSONオブジェクトを指定してください。')
     layout_body = body.replace(capture, '', 1) if capture else body
+    for venue_capture in venue_captures:
+        layout_body = layout_body.replace(venue_capture, '', 1)
     check_layout(layout_body, roles)
-    print(f'ARTICLE_LAYOUT_OK chars={size} external_links=0')
+    print(f'ARTICLE_LAYOUT_OK chars={size} external_links={official_count}')
     directory = args.article.parent
     research = run_check(scripts, 'research_check.py', args.research_log, directory=directory)
     if not research.rstrip().endswith('RESEARCH_OK'):
@@ -245,15 +284,26 @@ def main():
                                        'status': 'draft,pending,private,future,publish', '_fields': 'id,status,title'})
         if any(item['title']['raw'] == title for item in candidates):
             raise SystemExit('同じタイトルの投稿があります。二重保存を避けるため、その投稿を確認してください。')
+        from places_fetch import KEY_MARK, fill_key, mask_key
+        post_body = fill_key(body)
+        if post_body is None:
+            raise SystemExit('地図の埋め込み設定を確認してください。')
         post = wp.req('POST', '/posts', data={
-            'title': title, 'content': body, 'featured_media': args.featured_media, 'status': 'draft',
+            'title': title, 'content': post_body, 'featured_media': args.featured_media, 'status': 'draft',
         })
         saved = wp.req('GET', f'/posts/{post["id"]}', query={'context': 'edit', '_fields': 'id,status,content,featured_media'})
+        saved_body = saved['content']['raw'].strip()
+        if KEY_MARK in body:
+            if KEY_MARK in saved_body:
+                raise SystemExit('地図の埋め込み設定が保存されていません。')
+            saved_body = mask_key(saved_body)
         if (saved['status'] != 'draft' or saved['featured_media'] != args.featured_media
-                or saved['content']['raw'].strip() != body.strip()):
+                or saved_body != body.strip()):
             raise SystemExit(f'下書き #{saved["id"]} の保存結果を確認してください。')
         if capture:
             require_review_capture(saved['content']['raw'], args.official_capture_id)
+        for identifier in args.venue_capture_id:
+            require_review_capture(saved['content']['raw'], identifier)
         print(f'DRAFT_OK {saved["id"]}')
     else:
         print(f'ARTICLE_CHECK_OK chars={size}')
