@@ -35,8 +35,10 @@ Antigravity には鍵を登録する欄がありません（2026-12-03 に確認
 3. ファイルは `/home/antigravity/upload/ichigyo_keys.env` に置かれます。Gemini はこのファイルを開いて表示したり、写したり、ほかの場所に保存したりしません。使うときは、コマンドごとに次の形で読み込みます。
 
    ```bash
-   set -a; . /home/antigravity/upload/ichigyo_keys.env; set +a
+   while IFS='=' read -r k v; do [ -n "$k" ] && export "$k=${v%$'\r'}"; done < /home/antigravity/upload/ichigyo_keys.env
    ```
+
+   アプリパスワードには空白が入るため、`. ファイル` や `source` では読み込みません。
 
 4. 読み込み後は、値を出さずに「4つとも空でないか」だけを確かめます（例: `python3 -c "import os;print([k for k in ('ICHIGYO_PASS','WP_SITE','WP_USER','WP_APP_PASSWORD') if not os.environ.get(k)])"` が `[]` になること）。`env` や `cat` で中身を出しません。
 5. WordPress の接続と下書きを作る権限は、読み取りだけで確かめます。部品が `ICHIGYO_PASS` で開けるかも確かめます。
