@@ -20,14 +20,27 @@
 
 ## 2. 鍵の登録
 
-次の4つを、Antigravity の「シークレット登録カード」で登録します。カードを出すのは Gemini、値を打ち込むのはオーナーです。
+Antigravity には鍵を登録する欄がありません（2026-12-03 に確認。チャットで「登録カード」を出す道具もありません）。そのため、オーナーが鍵のメモをクラウドのプロジェクトに添付します。
 
-- `ICHIGYO_PASS`（部品を開く合言葉）
-- `WP_SITE`（ブログのアドレス）
-- `WP_USER`（WordPress のユーザー名）
-- `WP_APP_PASSWORD`（WordPress のアプリパスワード）
+1. オーナーがメモ帳で `ichigyo_keys.env` という名前のファイルを作り、次の4行を書きます。`=` の右に値を入れます。
 
-登録後は、値を表示せずに「入っているか」だけを確かめます。WordPress の接続と下書きを作る権限は、読み取りだけで確かめます。
+   ```
+   ICHIGYO_PASS=
+   WP_SITE=
+   WP_USER=
+   WP_APP_PASSWORD=
+   ```
+
+2. Antigravity で「Remote」→「No Project」→「New Remote Project」→「Add Resource」→「Upload Files」を押し、このファイルを選びます。そのプロジェクトで会話を始めます。
+3. ファイルは `/home/antigravity/upload/ichigyo_keys.env` に置かれます。Gemini はこのファイルを開いて表示したり、写したり、ほかの場所に保存したりしません。使うときは、コマンドごとに次の形で読み込みます。
+
+   ```bash
+   set -a; . /home/antigravity/upload/ichigyo_keys.env; set +a
+   ```
+
+4. 読み込み後は、値を出さずに「4つとも空でないか」だけを確かめます（例: `python3 -c "import os;print([k for k in ('ICHIGYO_PASS','WP_SITE','WP_USER','WP_APP_PASSWORD') if not os.environ.get(k)])"` が `[]` になること）。`env` や `cat` で中身を出しません。
+5. WordPress の接続と下書きを作る権限は、読み取りだけで確かめます。部品が `ICHIGYO_PASS` で開けるかも確かめます。
+6. 鍵を変えたときは、オーナーがファイルを差し替えます。採点や強調の係には、このファイルを渡しません。
 
 ## 3. AI の切り替え
 
