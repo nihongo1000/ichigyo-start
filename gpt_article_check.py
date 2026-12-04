@@ -160,6 +160,8 @@ def main():
                    help='公式トップのURL・メディアID・目視内容を記録したリポジトリ外のJSON')
     p.add_argument('--official-link', action='append', default=[], metavar='URL',
                    help='読者が開催・営業・予約を確認するための公式HTTPS URL。事実メモと同じURLを個別に指定')
+    p.add_argument('--school-introduction', action='append', default=[], metavar='H3',
+                   help='比較・選び方ガイドで個別に紹介する教室・校舎のH3を掲載順にすべて指定')
     p.add_argument('--venue-capture-id', type=int, action='append', default=[], metavar='MEDIA_ID',
                    help='会場案内のH3直下に置く公式キャプチャのメディアID')
     p.add_argument('--image-roles', type=Path,
@@ -207,6 +209,20 @@ def main():
         raise SystemExit('出典URLを含む事実メモが必要です。')
     official_count = check_links(article.links, host, args.official_link, facts)
     venue_captures = []
+    if args.school_introduction:
+        if len(set(args.school_introduction)) != len(args.school_introduction):
+            p.error('個別紹介の教室・校舎のH3は異なる名前にしてください。')
+        if len(args.school_introduction) != len(args.venue_capture_id):
+            p.error('個別紹介のH3ごとに、公式キャプチャのメディアIDが必要です。')
+        introductions = [section for section in sections(body)
+                         if section.level == 3 and section.title in args.school_introduction]
+        if [section.title for section in introductions] != args.school_introduction:
+            raise SystemExit('SCHOOL_CAPTURE_NG 紹介する教室・校舎のH3が掲載順にそろっていません。')
+        for section, identifier in zip(introductions, args.venue_capture_id):
+            image = IMAGE.match(section.content.lstrip())
+            if not image or media_id(image[0]) != str(identifier):
+                raise SystemExit('SCHOOL_CAPTURE_NG 指定した各H3の直下に、その教室・校舎の公式キャプチャを置いてください。')
+        print(f'SCHOOL_CAPTURE_OK {len(introductions)}')
     if args.venue_capture_id:
         identifiers = args.venue_capture_id
         if min(identifiers) < 1 or len(set(identifiers)) != len(identifiers):
