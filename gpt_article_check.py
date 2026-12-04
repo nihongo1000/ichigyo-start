@@ -178,7 +178,7 @@ def main():
     capture = None
     if args.article_type.upper() == 'REVIEW':
         if args.official_capture_id is not None and args.official_capture_id > 0:
-            capture = require_review_capture(body, args.official_capture_id)
+            capture = require_review_capture(body, args.official_capture_id, require_h3=True)
             print('CAPTURE_TABLE_OK 1')
         elif args.official_capture_id is None and args.capture_unavailable and args.capture_unavailable.strip():
             print('CAPTURE_TABLE_SKIPPED', args.capture_unavailable.strip())
@@ -301,7 +301,7 @@ def main():
                 or saved_body != body.strip()):
             raise SystemExit(f'下書き #{saved["id"]} の保存結果を確認してください。')
         if capture:
-            require_review_capture(saved['content']['raw'], args.official_capture_id)
+            require_review_capture(saved['content']['raw'], args.official_capture_id, require_h3=True)
         for identifier in args.venue_capture_id:
             require_review_capture(saved['content']['raw'], identifier)
         print(f'DRAFT_OK {saved["id"]}')

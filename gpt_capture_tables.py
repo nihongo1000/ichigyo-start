@@ -18,11 +18,16 @@ def table_headers(markup):
     return [plain(x) for x in CELL.findall(row[1])] if row else []
 
 
-def require_review_capture(body, identifier):
+def require_review_capture(body, identifier, *, require_h3=False):
     matches = [m for m in IMAGE.finditer(body) if media_id(m[0]) == str(identifier)]
     if len(matches) != 1:
         raise SystemExit('CAPTURE_TABLE_NG 指定した公式キャプチャが本文に1枚必要です。')
     capture = matches[0]
+    if require_h3 and not any(
+        section.level == 3 and section.title and section.content.lstrip().startswith(capture[0])
+        for section in sections(body)
+    ):
+        raise SystemExit('CAPTURE_TABLE_NG 教室・サービス名のH3の直下に公式キャプチャを置いてください。')
     table = TABLE.match(body[capture.end():].lstrip())
     if not table or table_headers(table[0]) != ['項目', '内容']:
         raise SystemExit('CAPTURE_TABLE_NG 公式キャプチャの直下に「項目」「内容」の基本情報表を置いてください。')
@@ -106,7 +111,7 @@ def main():
     if args.ranking is not None:
         require_ranking_captures(body, args.ranking)
     else:
-        require_review_capture(body, args.review)
+        require_review_capture(body, args.review, require_h3=True)
     print(f'CAPTURE_TABLE_OK {len(ids)}')
 
 
