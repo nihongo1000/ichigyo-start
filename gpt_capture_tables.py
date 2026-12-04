@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """公式サイトのキャプチャと基本情報表の隣接を確認する。"""
 import argparse
+import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 from gpt_list_diagrams import HEAD, IMAGE, SRC, media_id, plain, sections
 
@@ -23,15 +25,33 @@ def require_review_capture(body, identifier, *, require_h3=False):
     if len(matches) != 1:
         raise SystemExit('CAPTURE_TABLE_NG 指定した公式キャプチャが本文に1枚必要です。')
     capture = matches[0]
-    if require_h3 and not any(
-        section.level == 3 and section.title and section.content.lstrip().startswith(capture[0])
-        for section in sections(body)
-    ):
-        raise SystemExit('CAPTURE_TABLE_NG 教室・サービス名のH3の直下に公式キャプチャを置いてください。')
+    if require_h3:
+        headings = sections(body)
+        h2 = [section.index for section in headings if section.level == 2]
+        overview = headings[h2[0] + 1:h2[1] if len(h2) > 1 else len(headings)] if h2 else []
+        if not any(
+            section.level == 3 and section.title and section.content.lstrip().startswith(capture[0])
+            for section in overview
+        ):
+            raise SystemExit('CAPTURE_TABLE_NG 最初のH2の中で、教室・サービス名のH3の直下に公式キャプチャを置いてください。')
     table = TABLE.match(body[capture.end():].lstrip())
     if not table or table_headers(table[0]) != ['項目', '内容']:
         raise SystemExit('CAPTURE_TABLE_NG 公式キャプチャの直下に「項目」「内容」の基本情報表を置いてください。')
     return capture[0]
+
+
+def require_review_capture_record(path, identifier, facts):
+    try:
+        record = json.loads(path.read_text(encoding='utf-8'))
+        home = record['official_home']
+        url = urlsplit(home)
+        if (record['media_id'] != identifier or record['captured_url'] != home
+                or url.scheme != 'https' or not url.hostname or url.query or url.fragment
+                or not any(line.rsplit('｜', 1)[-1].strip() == home for line in facts.splitlines())
+                or any(not record[key].strip() for key in ('visible_site_name', 'visible_main_content'))):
+            raise ValueError
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        raise SystemExit('CAPTURE_REVIEW_NG 事実メモの公式トップURLと一致する画像を目視し、メディアIDと表示内容を記録してください。') from None
 
 
 def require_ranking_captures(body, identifiers):

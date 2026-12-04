@@ -14,7 +14,7 @@ import sys
 from urllib.parse import urlsplit
 
 from gpt_balloons import require_balloons
-from gpt_capture_tables import require_review_capture
+from gpt_capture_tables import require_review_capture, require_review_capture_record
 from gpt_list_diagrams import IMAGE, image_role, media_id, require_list_diagrams, sections
 
 MIN_ARTICLE_CHARS = 5000
@@ -156,6 +156,8 @@ def main():
     captures = p.add_mutually_exclusive_group()
     captures.add_argument('--official-capture-id', type=int, help='口コミ・評判の記事で使用する公式キャプチャのメディアID')
     captures.add_argument('--capture-unavailable', help='本体の手順で公式キャプチャを省略できる場合の理由')
+    p.add_argument('--official-capture-review', type=Path,
+                   help='公式トップのURL・メディアID・目視内容を記録したリポジトリ外のJSON')
     p.add_argument('--official-link', action='append', default=[], metavar='URL',
                    help='読者が開催・営業・予約を確認するための公式HTTPS URL。事実メモと同じURLを個別に指定')
     p.add_argument('--venue-capture-id', type=int, action='append', default=[], metavar='MEDIA_ID',
@@ -175,16 +177,21 @@ def main():
     title, body = header[1], original[header.end():]
     if '<!-- wp:' not in body:
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
+    facts = args.facts.read_text(encoding='utf-8') if args.facts.is_file() else ''
     capture = None
     if args.article_type.upper() == 'REVIEW':
         if args.official_capture_id is not None and args.official_capture_id > 0:
+            require_review_capture_record(args.official_capture_review, args.official_capture_id, facts)
+            print('CAPTURE_REVIEW_OK')
             capture = require_review_capture(body, args.official_capture_id, require_h3=True)
             print('CAPTURE_TABLE_OK 1')
         elif args.official_capture_id is None and args.capture_unavailable and args.capture_unavailable.strip():
+            if args.official_capture_review is not None:
+                p.error('画像を省略する場合は --official-capture-review を外してください。')
             print('CAPTURE_TABLE_SKIPPED', args.capture_unavailable.strip())
         else:
             p.error('口コミ・評判の記事には --official-capture-id または --capture-unavailable が必要です。')
-    elif args.official_capture_id is not None or args.capture_unavailable is not None:
+    elif any(value is not None for value in (args.official_capture_id, args.official_capture_review, args.capture_unavailable)):
         p.error('公式キャプチャの指定は口コミ・評判の記事で使ってください。')
     require_balloons(body)
     from gpt_prose import require_prose
@@ -196,7 +203,6 @@ def main():
     host = urlsplit(os.environ.get('WP_SITE', '')).hostname
     if re.search(r'参考リンク|(?:料金|数値)の出典', ''.join(article.text)):
         raise SystemExit('本文に出典欄があります。根拠は記事外の事実メモへ移してください。')
-    facts = args.facts.read_text(encoding='utf-8') if args.facts.is_file() else ''
     if not re.search(r'^- .+｜.+｜\s*https?://\S+', facts, re.M):
         raise SystemExit('出典URLを含む事実メモが必要です。')
     official_count = check_links(article.links, host, args.official_link, facts)
