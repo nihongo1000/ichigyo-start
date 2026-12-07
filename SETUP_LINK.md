@@ -53,7 +53,7 @@ R章の手順を、合言葉を最初の文から取って実行する（`ICHIGY
 ```bash
 # 0. 最新の手順書と部品を、公開リポジトリから直接 /tmp/kit に取る（画面につながっているリポジトリは使わない・動かさない）
 R=/tmp/kit && rm -rf $R /tmp/kitrepo && mkdir -p $R; F='SETUP_LINK.md SETUP_SC.md SETUP_MAP.md ichigyo_state.py ichigyo_set.enc sc_login.py sc_client.enc cocoon_convert.py'; if git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /tmp/kitrepo && (cd /tmp/kitrepo && cp $F $R/); then echo KIT_LATEST; else L=$(dirname "$(ls /home/user/ichigyo-start/ichigyo_set.enc /home/user/*/ichigyo_set.enc 2>/dev/null | head -1)"); (cd "$L" && cp $F $R/) && echo KIT_NOT_UPDATED; fi; ls $R
-PY=$(command -v /usr/local/bin/python3.13 || command -v python3.13 || command -v python3); $PY -m pip install -q google-auth requests pillow google-generativeai
+PY=$(command -v /usr/local/bin/python3.13 || command -v python3.13 || command -v python3); $PY -m pip install -q google-auth requests pillow google-generativeai pypdf
 rm -rf /tmp/set && mkdir -p /tmp/set
 # 1. 合言葉：2回目からは環境の ICHIGYO_PASS。環境に無いとき（初回など）、または下の openssl が環境の値で失敗したとき（欄に見本や別の文字が入っている）は export ICHIGYO_PASS='<最初の文の合言葉>'（表示しない）でもう一度。それで開けたら、7章の update_environment で環境の欄もその値に直す（お客さんは許可のボタンだけ）
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in $R/ichigyo_set.enc -out /tmp/set/set.zip -pass env:ICHIGYO_PASS 2>/dev/null
@@ -416,7 +416,7 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
     - 「GO」は待たない（上の答えを先に渡してあるので、止まらずに最後まで書く）。
     - **元からある写真・画像は、消さない・入れ替えない・並べ替えない（お客さんが自分で入れた写真かもしれない。オーナーの決まり 2026-12-08）。** 元の画像が1枚でも消えた本文は、`wp_post.py update` が反映を断る。リライトの採点では元の写真を採点しない（`ichigyo_AI_SETUP.md` 17-4）。`score_article.py <新.html> --old <元.html>` が `INFO 写真の無い見出し N本` を出したら（N が1以上）、報告に「写真の無い見出しが N本あります（記事は直してあります。写真はそのままにしています）」と1行書く。止めない・返事を待たない。
     - 報告の最初に「自動で決めた点」として、書き方の見分け・サーチコンソールの有無・狙う語を1行ずつ書く。サーチコンソールをつないだブログは、確かめの結果（3つの期間の、この記事の表示回数と、カニバリの有無）も1行書く。続けて、直した記事の URL・足した見出し・文字数の前後・控えのファイル名を書く。お客さんが「元に戻して」と送ったら、先にR章の準備をしてから `python3 $W/wp_auto/scripts/wp_post.py restore <ID>`（どの記事か言われなければ、`rewrite_log.csv` のいちばん新しいリライトの記事）。道具が、この画面に残っている控え → 記録にしまった控え → WordPress の版の履歴（リビジョン）の順に、直す前の本文を探して戻す（控えのために記事や下書きを増やさない。直す前の版の番号は `rewrite/backup/index.csv` に残り、記録と一緒にしまわれるので、担当の画面が新しくなったあとの日でも戻せる）。`RESTORED id=<ID>` なら「〈タイトル〉を、手直しの前の本文に戻しました。」と1行。`RESTORE_SAME` なら「もう手直しの前の本文になっています。」。`RESTORE_NONE` なら、自分で本文を作り直さずに、「戻せる控えが見つかりませんでした。WordPress の編集画面の右の『リビジョン』から、前の版を選んで戻せます。」と返す。戻したあとは記録をしまう（`STATE_SAVED`）。
-  - **調べる量は MD のとおり**（検索は5通り。数字・料金・日付は元のページで確かめる）。検索は WebSearch。外のページを読む所は `python3 $W/wp_auto/scripts/fact_fetch.py --keyword "<語>" --label "<kw_type.py の型の呼び名>" --ask "<確かめたい事>" --out $W/wp_auto/rewrite/work/facts_<ID>.md` に任せる（この画面の Claude は外のページを自分で開かない。0章）。`FACTS_NONE` のときは、数字・料金を足さない。
+  - **調べる量は MD のとおり**（検索は5通り。数字・料金・日付は元のページで確かめる）。検索は WebSearch。外のページを読む所は `python3 $W/wp_auto/scripts/fact_fetch.py --keyword "<語>" --label "<kw_type.py の型の呼び名>" --ask "<確かめたい事>" --out $W/wp_auto/rewrite/work/facts_<ID>.md` に任せる（この画面の Claude は外のページを自分で開かない。0章）。`FACTS_NONE` のときは、数字・料金を足さない。国・自治体の PDF（統計の表など）は、`fact_fetch.py` が文字を取り出してから読む（メモの「公式サイト（PDF：…）」の行。`--ask` に、確かめたい数字と「どこの役所の何という統計か」を具体的に書く）。
   - **元の記事にある数字・体験の扱い（オーナーの決まり 2026-12-08。書いたのが本人か別のAIかは見分けない。文の種類で分ける）**：
     - 調べれば分かるはずの数字（割合・統計・料金・年・制度の名前など）：`fact_fetch.py` で確かめる。裏が取れたら、メモにある数字に直す（出どころは本文に書かない・リンクにしない。報告に書く）。**裏が取れなかった数字は、言い切らない書き方に直す**（数字を外して「〜という見方もあります」「〜と言われることがあります」などにする。別の数字に入れ替えない・数字を新しく作らない・文の言いたい事は変えない）。直した所は、報告に「裏が取れなかった数字を直した所」として、前の文 → 後の文を1つずつ書く。
     - 本人にしか分からない話（体験・感想・たとえ話。例：「今日はご飯を10杯食べた」）：調べようがないので、触らない・消さない・採点しない。
