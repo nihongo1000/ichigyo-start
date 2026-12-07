@@ -391,7 +391,7 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
 - **リライトはサーチコンソールが無くても動く**（お客さんに Google Cloud の作業はさせない。つないだブログだけ、サーチコンソールの数字で記事を選ぶ）。9-0 の回数でリライトの予約も作る。記事の選び方（`ichigyo_AI_SETUP.md` 15-3 の候補選びをこれに置きかえる。上から順に、候補が出たところで決める）：
   0a. `$W/wp_auto/rewrite_first.csv` に行があれば、上から順に、下の3に当たらない最初の1本を先に選ぶ（新記事の語で、もうその記事が表示されていたので、新しく書かずに回した記事。8章の「同じ語の記事を作らない」）。無ければ 0 へ。
   0. サーチコンソールがつながっていれば（`GSC_SA_JSON` があって `python3 $W/wp_auto/scripts/gsc_fetch.py check` が `CHECK OK`）、`python3 $W/wp_auto/scripts/gsc_fetch.py candidates $W/wp_auto/rewrite/work/gsc_candidates.json` を動かす。`click_drop`（前の28日よりクリックが減った記事。減った数の多い順）→ `near_top`（表示が多く、平均10〜20位の語を持つ記事。表示の多い順）の順に、上から見て、下の3に当たらない最初の1本を選ぶ（`low_ctr` はタイトルだけの話なので、ここでは選ばない）。報告の「自動で決めた点」に、選んだ理由を数字で1行書く（例：「サーチコンソールで、クリックが前の28日の13回から0回に減っていた記事」）。候補が0件なら 1 へ。
-  1. ラッコがつながっていれば、`ranking-keywords`（このドメイン）で 11〜30位にいる語と、その語で出ている自分の記事を選ぶ（あと少しで1ページ目の記事）。
+  1. ラッコがつながっていれば、`influx-keywords`（このドメインを渡し、順位を 11〜30位にしぼる。`ranking-keywords` は語を渡す道具で、ドメインは受け付けない）で 11〜30位にいる語と、その語で出ている自分の記事を選ぶ（あと少しで1ページ目の記事）。
   2. サーチコンソールもラッコも無い、または候補が0件なら、公開から90日以上たった記事のうち、更新が古い順に1本。
   3. 下書き・非公開・固定ページ・`skip_urls.txt` の記事、公開から90日たっていない記事、60日以内にリライトした記事は選ばない。
   4. **選んだ1本は、直す前に必ず確かめる（オーナーの決まり 2026-12-07。飛ばさない。お客さんが名指しした記事も同じ）**：`python3 $W/wp_auto/scripts/gsc_fetch.py rewrite_check <記事のURL> <ID>`。道具が、記事の公開日と、7日・1か月（28日）・3か月（90日）の3つの期間の数字を、サイト全体とこの記事のURLの両方で読み、同じ語に公開中の自分の別の記事が出ていないか（カニバリ）を確かめて、記録を `rewrite/work/<ID>_gsc_check.json` に残す。**この記録（今日のもの・直してよい結果）が無いと、`wp_post.py update` は記事を直さない。** 記録を手で書かない・前の日の記録や判断を使い回さない・道具の中の線（設定の数字）を変えない。最後の行で決める：
@@ -422,6 +422,7 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
     - `TARGET_WORDS`・`AREA`・`GYOSHU`・`GYOSHU_WORD`・`CV_WORD`・`TITLE` は、元の記事に出ている語をそのまま写す。分からない値を作らない。「なし」などのごまかしの値を入れない（MD 付録AA-3）。
     - 動かす: `python3 $W/wp_auto/scripts/rewrite_gates.py run $W/tools/rewrite/ichigyo-auto-rewrite-*.md <元.html> <直した後.html> <gates_config.py> $W/wp_auto/rewrite/work/<ID>_gates | tee $W/wp_auto/rewrite/work/<ID>_gates.txt`。最後の行が `REWRITE_GATES OK` のときだけ、反映へ進む。`NG`・`STOP` なら直してやり直す（3回まで）。それでもだめなら、反映せずに理由を報告する。
     - 目視の項目（`REPORT(目視)`）は、`gates.log` の数字を見て報告に書く。まとめの行だけ見て合格と書かない（MD W-1-4）。
+  - リライトMD の文字の確かめ（`grep -nP '[\x{2014}\x{2015}]'` など）が `character code point value ... is too large` で止まる環境では、前に `LC_ALL=C.UTF-8 ` を付けて動かす（確かめる中身は同じ）。
   - ジャンルごとの付録（`appendix_site.md`）は使わない（もとのキットにも入っていない。リライトMD だけで動く）。
   - `WPテーマ: Cocoon` のブログは、リライトMD（SWELL 用）の飾りの部分は使わず、足すのは段落・見出し・表・リストを中心にする。反映の前に、直した本文に `cocoon_convert.py convert` をかけてから REST で更新する（SWELL の飾りを残さないため）。
   - サーチコンソールは上級者向けの後付け。お客さんから言われたときだけ案内し、こちらからはすすめない。お客さんが「サーチコンソールもつなぎたい」と送ったら、`/tmp/kit/SETUP_SC.md`（R章の0で取った最新）のとおりに進める。
