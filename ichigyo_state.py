@@ -65,6 +65,14 @@ def auth():
     return "Basic " + base64.b64encode(raw.encode()).decode()
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
 def call(method, route, body=None, query=None):
     base = site()
     q = dict(query or {})
@@ -78,7 +86,7 @@ def call(method, route, body=None, query=None):
             "Authorization": auth(), "Content-Type": "application/json",
             "User-Agent": "ichigyo-state/1.0"})
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with OPENER.open(req, timeout=60) as r:
                 return json.loads(r.read().decode() or "null")
         except urllib.error.HTTPError as e:
             last = e
@@ -174,9 +182,20 @@ def decode_state(raw):
         die("FAIL state_decrypt")
 
 
-def push(work):
+def push(work, create_only=False):
+    marker = os.path.join(work, "wp_auto", "site_profile.json")
+    auth_file = os.path.join(work, "wp_auto", "gsc_oauth.json")
+    for path in (marker, auth_file):
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                if json.load(f).get("site") != site() + "/":
+                    die("FAIL state_site_mismatch")
+    if os.path.isfile(marker) and os.path.isfile(auth_file):
+        die("FAIL state_mixed_profiles")
     content, sha = encode_state(pack(work))
     old = find_page()
+    if old and create_only:
+        die("FAIL state_exists")
     if old:
         if old.get("status") != "private":
             die("FAIL state_not_private")

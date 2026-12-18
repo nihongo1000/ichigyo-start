@@ -2,6 +2,26 @@
 
 GPT版は `gpt/v1` の部品で実行します。`ICHIGYO_AI=gpt` のときは、両本体が生成した文章・画像の指示を親GPTに渡します。設定しないときは従来の呼び出しを使います。
 
+## 複数サイトの選択（手動・予約とも最初に確認）
+
+対象の指定がない従来の「次の1本」は従来の WP_SITE のみを使用します。追加サイトは明示された対象URLと一致する環境設定がある場合だけ使用します。直前の会話や最後に使ったサイトで予約の対象を変更しません。複数の候補があって対象が曖昧な場合は投稿を保留します。
+
+既定は WP_SITE、WP_USER、WP_APP_PASSWORD の組です。追加分には同一の接頭辞とアンダースコアを付けた3項目を使用します。URLは https のサイト直下を指定します。追加分の認証が欠けていたら既定の値で補いません。環境そのものを書き換えず、指定した処理の間だけ切り替えます。
+
+1. 利用する環境変数から対象URLを TARGET に取ります。毎回リポジトリ外に umask 077 でサイト専用の新しい作業場所を用意し、その中の空ディレクトリを STATE_DIR にします。キット・設定・記事素材も別々にします。PY は cryptography、google-auth、requests を持つ Python です。
+2. 下のコマンドで対象を確認し、最新の記録を復元します。追加サイトを初めて登録する場合に限り、明示された設定依頼に基づき pull の代わりに init を一度使います。既存記録は上書きできません。初期状態は空の先入れ順の一覧と履歴です。
+3. 追加サイトでは下記の run 経由で WordPress 関連の各コマンドを実行します。別サイトの設定ファイル、接続を上書きする --config、他サイト由来の投稿IDや素材を渡しません。公開前に毎回対象URL・投稿ID・本文を照合します。ブログ設定、カテゴリ対応、本文・画像等の必須工程が未完なら投稿しません。
+4. Search Console は下記の gsc を使用します。追加分では既定の暗号化記録にある Google 認証を一時利用し、対象サイトの URL プロパティだけを照会します。追加サイトへ Google 認証は保存しません。権限がなければ保留します。読み取りには check、queries、candidates、cannibal を使用できます。
+5. 記録の変更後は同じ TARGET と STATE_DIR で push し、SITE_STATE_VERIFIED を確認します。認証、照合、復元の失敗時は中止して報告します。
+
+```sh
+"$PY" -I "$GPT_KIT/gpt_site.py" "$TARGET" "$STATE_DIR" pull
+"$PY" -I "$GPT_KIT/gpt_site.py" "$TARGET" "$STATE_DIR" run "$PY" "$KIT_ROOT/wp_auto/scripts/wp_post.py" check
+"$PY" -I "$GPT_KIT/gpt_site.py" "$TARGET" "$STATE_DIR" gsc "$KIT_ROOT" check
+# 記録を変更した場合のみ
+"$PY" -I "$GPT_KIT/gpt_site.py" "$TARGET" "$STATE_DIR" push
+```
+
 ## 初期設定
 
 1. [SETUP_LINK.md](SETUP_LINK.md) のR章に沿って環境を準備します。部品の取得先は `gpt/v1` にします。暗号化部品と、その中の配布用ZIPは Python の `zipfile` で展開します。通常の記事では内側のZIPの本体と `config_ANIME.json` を使い、地域やランキングの記事は該当する分岐の手順に従います。
