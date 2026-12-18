@@ -288,7 +288,22 @@ def analyze(content, tone='polite'):
                        Counter({key: len(found) for key, found in endings.items()}))
 
 
+def check_regional_review(content):
+    request = os.getenv('ICHIGYO_TAIL_REQUEST')
+    response = os.getenv('ICHIGYO_TAIL_RESPONSE')
+    if not (request or response or re.search(r'<iframe\b[^>]*?/maps/embed/v1/search', content, re.I)):
+        return
+    if not request or not response:
+        raise SystemExit('LOCAL_TAIL_NG 地域記事の後半を先に照合してください。')
+    from gpt_local_tail import verify_tail
+    try:
+        verify_tail(content, Path(request), Path(response))
+    except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
+        raise SystemExit('LOCAL_TAIL_NG 後半の照合結果を再確認してください。') from exc
+
+
 def require_prose(content):
+    check_regional_review(content)
     report = analyze(content)
     if not report.passed:
         raise SystemExit(report.render())
@@ -300,7 +315,9 @@ def main():
     parser.add_argument('article', type=Path)
     parser.add_argument('--tone', choices=('polite', 'plain'), default='polite')
     args = parser.parse_args()
-    report = analyze(args.article.read_text(encoding='utf-8'), args.tone)
+    source = args.article.read_text(encoding='utf-8')
+    check_regional_review(source)
+    report = analyze(source, args.tone)
     print(report.render())
     return 0 if report.passed else 1
 

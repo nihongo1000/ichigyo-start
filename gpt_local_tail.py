@@ -116,9 +116,13 @@ def prepare(args):
 
 
 def check(args):
-    request = json.loads(args.request.read_text(encoding='utf-8'))
-    result = json.loads(args.response.read_text(encoding='utf-8'))
-    content = tail(args.article.read_text(encoding='utf-8'), request['after'])
+    verify_tail(args.article.read_text(encoding='utf-8'), args.request, args.response)
+
+
+def verify_tail(source, request_path, response_path):
+    request = json.loads(request_path.read_text(encoding='utf-8'))
+    result = json.loads(response_path.read_text(encoding='utf-8'))
+    content = tail(source, request['after'])
     if fingerprint(content) != request['digest']:
         raise ValueError('照合対象から後半の本文が変わりました。')
     ids = result.get('ids')
