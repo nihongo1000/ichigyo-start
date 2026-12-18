@@ -291,14 +291,16 @@ def analyze(content, tone='polite'):
 def check_regional_review(content):
     request = os.getenv('ICHIGYO_TAIL_REQUEST')
     response = os.getenv('ICHIGYO_TAIL_RESPONSE')
-    if not (request or response or re.search(r'<iframe\b[^>]*?/maps/embed/v1/search', content, re.I)):
+    from gpt_regional import is_local, layout
+    if not (request or response or is_local(content)):
         return
+    layout(content)
     if not request or not response:
         raise SystemExit('LOCAL_TAIL_NG 地域記事の後半を先に照合してください。')
     from gpt_local_tail import verify_tail
     try:
         verify_tail(content, Path(request), Path(response))
-    except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
+    except (KeyError, AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
         raise SystemExit('LOCAL_TAIL_NG 後半の照合結果を再確認してください。') from exc
 
 

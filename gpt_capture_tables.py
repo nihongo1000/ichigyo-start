@@ -87,27 +87,8 @@ def regional_images(section):
 
 
 def require_regional_capture_tables(body, expected=None):
-    schools = list(regional_school_sections(body))
-    if not schools:
-        raise SystemExit('CAPTURE_TABLE_NG 地域ランキングの順位見出しがありません。')
-    count = 0
-    for title, start, end in schools:
-        section = body[start:end]
-        tables = [table for table in TABLE.finditer(section) if table_headers(table[0]) == ['', '詳細']]
-        if len(tables) != 1:
-            raise SystemExit(f'CAPTURE_TABLE_NG {title} の基本情報表は1つ必要です。')
-        captures = list(regional_images(section))
-        if len(captures) > 1:
-            raise SystemExit(f'CAPTURE_TABLE_NG {title} の公式キャプチャが重複しています。')
-        if captures:
-            image = captures[0]
-            table = tables[0]
-            if table.start() < image.end() or section[image.end():table.start()].strip():
-                raise SystemExit(f'CAPTURE_TABLE_NG {title} の基本情報表を公式キャプチャの直下に置いてください。')
-            count += 1
-    if expected is not None and count != expected:
-        raise SystemExit(f'CAPTURE_TABLE_NG 指定した公式キャプチャが本文にそろっていません（{count}/{expected}）。')
-    return count
+    from gpt_regional import layout
+    return layout(body, expected)
 
 
 def main():

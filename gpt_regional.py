@@ -1,0 +1,109 @@
+"""地域ランキングと地図記事の共通検査。"""
+import json
+import os
+import re
+from pathlib import Path
+
+from gpt_list_diagrams import HEAD, IMAGE, SRC, plain
+from gpt_capture_tables import TABLE, RANK, regional_images, table_headers
+
+MAP = re.compile(r'/maps/embed/v1/(?:place|search)\b')
+INTRO = re.compile(r'<!--\s*wp:paragraph\b[^>]*-->\s*<p\b[^>]*>(.*?)</p>\s*<!--\s*/wp:paragraph\s*-->', re.S)
+HEADINGS = re.compile(r'<h([23])\b[^>]*>(.*?)</h\1>', re.S | re.I)
+
+
+def is_local(body):
+    return bool(MAP.search(body) or re.search(r'(?:/|src=")shot_|ichigyo-official-shot', body)
+                or any(table_headers(t[0]) == ['', '詳細'] for t in TABLE.finditer(body)))
+
+
+def school_parts(body, rendered=False):
+    headings = [h for h in (HEADINGS if rendered else HEAD).finditer(body) if h[1] in ('2', '3')]
+    for n, h in enumerate(headings):
+        if h[1] != '3':
+            continue
+        end = headings[n + 1].start() if n + 1 < len(headings) else len(body)
+        section = body[h.end():end]
+        name = plain(h[2])
+        if (RANK.match(name) or '/maps/embed/v1/place' in section
+                or re.search(r'(?:/|src=")shot_|ichigyo-official-shot', section)
+                or any(table_headers(t[0]) == ['', '詳細'] for t in TABLE.finditer(section))
+                or (not rendered and any(regional_images(section)))):
+            yield name, section, end
+
+
+def boundary(body):
+    parts = list(school_parts(body, True))
+    if parts:
+        h = HEADINGS.search(body, parts[-1][2])
+        if h and h[1] == '2':
+            return plain(h[2])
+        raise ValueError('最後の教室紹介の直後に後半のH2が必要です。')
+    return ''
+
+
+def layout(body, expected=None):
+    parts = list(school_parts(body))
+    if not parts or (expected is not None and len(parts) != expected):
+        raise SystemExit('CAPTURE_TABLE_NG 教室数を照合できません。')
+    seen = set()
+    for name, section, _ in parts:
+        def reject(reason):
+            raise SystemExit(f'CAPTURE_TABLE_NG {name[:45]} {reason}')
+        block = section.lstrip()
+        image = IMAGE.match(block)
+        if not image or len(list(regional_images(section))) != 1 or not list(regional_images(image[0])):
+            reject('教室名の直下に公式キャプチャを1枚置いてください。')
+        src = SRC.search(image[0])
+        if not src or src[2] in seen or not re.search(r'<a\b[^>]*href="https?://[^"]+"[^>]*>\s*<img\b', image[0]):
+            reject('公式リンク・画像の不足または画像の重複です。')
+        seen.add(src[2])
+        rest = block[image.end():].lstrip()
+        table = TABLE.match(rest)
+        headers = ['', '詳細'] if RANK.match(name) else ['項目', '内容']
+        if not table or table_headers(table[0]) != headers or not re.search(r'<td\b', table[0]):
+            reject('キャプチャの直後に基本情報表が必要です。')
+        if sum(table_headers(t[0]) == headers for t in TABLE.finditer(section)) != 1:
+            reject('基本情報表が重複しています。')
+        rest = rest[table.end():].lstrip()
+        p = INTRO.match(rest)
+        if p and 'has-small-font-size' in p[0]:
+            p = INTRO.match(rest[p.end():].lstrip())
+        if not p or not plain(p[1]).strip():
+            reject('表の直後に紹介文を置いてください。')
+    if sum(1 for _ in regional_images(body)) != len(parts):
+        raise SystemExit('CAPTURE_TABLE_NG 教室の外にキャプチャがあります。')
+    return len(parts)
+
+
+def before_write(wp, path, data):
+    """本文なしの公開操作も、保存済み本文と公開記事一覧を取得して検査する。"""
+    if 'content' not in data and data.get('status') not in ('publish', 'future'):
+        return
+    current = {}
+    if path.rstrip('/') != '/posts':
+        current = wp.req('GET', path, query={'context': 'edit', '_fields':'id,status,categories,content'})
+    previous = current['content']['raw'] if current else ''
+    body = data.get('content', previous)
+    if data.get('status') in ('publish','future') and current.get('status') == 'draft' and is_local(previous):
+        if data.get('content', previous) != previous:
+            raise SystemExit('下書き本文の変更と公開は同時にできません。')
+    if not (is_local(body) or is_local(previous) or os.getenv('ICHIGYO_TAIL_REQUEST')):
+        return
+    from gpt_prose import require_prose
+    from gpt_local_tail import fetch_posts, tail
+    layout(body)
+    require_prose(body)
+    req = json.loads(Path(os.environ['ICHIGYO_TAIL_REQUEST']).read_text(encoding='utf-8'))
+    site = wp.base.split('/wp-json/')[0]
+    category = req['category']
+    cats = data.get('categories', current.get('categories', []))
+    excluded = current['id'] if current.get('status') == 'publish' else None
+    if (site != req['site'] or category not in cats or req['exclude'] != excluded):
+        raise SystemExit('LOCAL_TAIL_NG サイト・カテゴリ・除外IDを確認してください。')
+    latest = {p['id']: tail(p['content']['rendered']) for p in fetch_posts(site, category)
+              if p['id'] != excluded}
+    from gpt_local_tail import fingerprint
+    expected = {r['id']: fingerprint(r['content']) for r in req['比較先']}
+    if {i: fingerprint(rows) for i, rows in latest.items()} != expected:
+        raise SystemExit('LOCAL_TAIL_NG 比較先が変わりました。再照合が必要です。')

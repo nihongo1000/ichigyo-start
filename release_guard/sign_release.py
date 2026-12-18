@@ -224,6 +224,11 @@ def main():
     require(post["id"] == pid and post["status"] == "draft" and revision(post) == review.get("revision"),
             "The signed review does not match the saved draft.")
     check_media(site, review, post, json.loads(inputs["image-roles.json"]))
+    sys.path.insert(0, str(args.kit))
+    from gpt_regional import before_write
+    from types import SimpleNamespace
+    wp = SimpleNamespace(base=site + '/wp-json/wp/v2', req=lambda *a, **kw: post)
+    before_write(wp, f'/posts/{pid}', {'status':'publish'})
     run_validators(args, review, inputs, post)
     final = wordpress_read(site, f"posts/{pid}", query)
     require(final["status"] == "draft" and revision(final) == revision(post), "The draft changed during validation.")
