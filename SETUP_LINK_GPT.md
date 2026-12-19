@@ -194,3 +194,7 @@ GPT版は `gpt/v1` の部品で実行します。`ICHIGYO_AI=gpt` のときは�
 `sc_login.py exchange` で受け取った認証情報と、Google の一覧にある WordPress と同じ HTTPS の URL 単位の登録先を使います。リポジトリ外で最新の暗号化記録を復元し、`wp_auto/gsc_oauth.json` に `site`（登録先）と `credentials`（`authorized_user` の認証情報オブジェクト）を保存します。`ichigyo_state.py push` 後、別フォルダへの読み戻しで追加した設定と既存の記録を照合します。ログイン時に一時保存した認証情報は確認後に片づけます。
 
 手動・予約実行で Search Console を読むときは、キットの展開と暗号化記録の復元のあと、`python3 "$GPT_KIT/gpt_gsc.py" "$STATE_DIR" "$KIT_ROOT" check` を実行します。`KIT_ROOT` は `wp_auto` を含むフォルダです。読み取り部品に毎回 `sc_login.py patch` を適用し、復元した値を `GSC_SA_JSON` と `GSC_SITE` として読み取りプロセスにだけ渡します。接続確認が通ったら、用途に応じて `queries` や `candidates` を使います。接続確認の報告は成否と件数だけにします。
+
+### 旧記事で元本文に一致するリビジョンがない場合（リライト手順2）
+サイト専用の gpt_site.py run 経由で python gpt_backup.py save <ID> を実行。本文・タイトル・抜粋・設定の控えと索引を暗号化記録に push し、別の空の復元先に pull。そこで同じ経路で python gpt_backup.py verify <ID> <保存時のSHA256> を実行し、索引と BACKUP_VERIFIED を確認した場合だけ代替復元版として使用。容量超過や不一致なら反映しない。リビジョン番号は空欄。保存直前にも再照合する。
+復元依頼時に限り、現行版も同様に保存・push・別環境へpull・verify後、そこで python gpt_backup.py restore <ID> <戻す版のSHA256> <現行版のSHA256> を同じ経路で実行する。設定・URL・画像ID等の差異があれば停止。本文だけを同じ公開IDに戻して再取得する。画像ファイルや他の設定は変更しない。
