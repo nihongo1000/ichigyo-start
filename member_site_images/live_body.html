@@ -1,0 +1,135 @@
+<p>この設定をすると、「横浜 結婚相談所 おすすめ」「神楽坂 女子会 イタリアン」のような地域の記事に、実在するお店の一覧とGoogleマップの地図が入ります。</p>
+<p>地域の記事を書かない方は、この設定は要りません。先に「①自動投稿の設定をする」を終わらせてから進めてください。</p>
+<div style="border: 3px solid #d00000; background: #fff4f4; padding: 14px 16px; margin: 18px 0;">
+<p style="margin: 0 0 8px 0; font-weight: bold; color: #d00000; font-size: 110%;">いちばん大事なこと（ここだけは必ず読んでください）</p>
+<p style="margin: 0 0 6px 0;">Googleの鍵は<strong>2つ</strong>作ります。鍵ごとに、チェックを入れる名前がちがいます。</p>
+<ul style="margin: 0 0 6px 0;">
+<li><strong>1つめ（お店を調べる用）</strong>：「Places API (New)」「PageSpeed Insights API」「Street View Static API」の<strong>3つ</strong></li>
+<li><strong>2つめ（地図を出す用）</strong>：「Maps Embed API」の<strong>1つだけ</strong></li>
+</ul>
+<p style="margin: 0;">1つめの鍵を「Maps Embed API」だけにすると、<strong>お店を探せなくなり、地図の入った記事が作れません。</strong></p>
+</div>
+<h3 style="padding-left: 30px;">この設定でできること</h3>
+<ul>
+<li>記事に入るお店は、3〜12店です（その地域で合うお店の数で変わります）。</li>
+<li>お店の星の数と口コミは、記事の文には入りません。地図の中に出ます。</li>
+<li>営業時間は、公式サイトに書いてあるお店だけ入ります。</li>
+<li>お店のホームページの写真が入ります。ホームページの写真が撮れないお店は、お店の前のストリートビューの写真が入ります。</li>
+</ul>
+<h3 style="padding-left: 30px;">1. 用意するもの</h3>
+<ul>
+<li>Googleアカウント</li>
+<li>クレジットカード（Googleの決まりで、最初に登録が要ります。デビットカードやプリペイドは通らないことがあります）</li>
+<li>15分ほどの時間</li>
+</ul>
+<h3 style="padding-left: 30px;">2. 始め方</h3>
+<p>担当の画面で「地域の記事も書きたい」と送ってください。案内が始まります。押すリンクとボタンは、画面のClaudeが順番に出します。このページは、その案内を横に置いて見るためのものです。</p>
+<h3 style="padding-left: 30px;">3. 全体の流れ</h3>
+<ol>
+<li>確認の枠が出たら、いちばん下の「環境を更新」を押します。</li>
+<li>Googleの画面を開き、ログインして、利用規約に同意し、カードを登録します。途中でアンケートや「API キーを保護」の画面が出たら、「後で」か右上の×で閉じて大丈夫です（そのとき出る鍵は使いません）。</li>
+<li>4つの機能を、1つずつ「有効にする」を押して使える状態にします（下の4-1）。</li>
+<li>1つめの鍵（お店を調べる用）を作り、設定の画面に貼ります（下の4-2）。</li>
+<li>2つめの鍵（地図を出す用）を作り、設定の画面に貼ります（下の4-3）。</li>
+<li>渡された「続きのリンク」を押し、Enterを押します。新しい画面が、鍵が入ったかを確かめます。</li>
+</ol>
+<p>「鍵が2つとも入りました」と出たら終わりです。そのあとは、地域のキーワードの記事に、自動で地図が入ります。</p>
+<h3 style="padding-left: 30px;">4-1. 4つの機能を「有効にする」</h3>
+<p>下の4つのリンクを1つずつ開き、青い「有効にする」を押します。すでに「管理」と出ていれば、もう有効です。<strong>4つとも必要です。</strong>ここで有効にしていない機能は、あとで鍵を作るときの一覧に出てきません。</p>
+<table style="border-collapse: collapse; width: 100%; margin: 8px 0 14px 0;">
+<tbody>
+<tr style="background: #eef3fb;"><th style="border: 1px solid #bbb; padding: 6px; text-align: left;">開くリンク</th><th style="border: 1px solid #bbb; padding: 6px; text-align: left;">画面の上に出る名前</th><th style="border: 1px solid #bbb; padding: 6px; text-align: left;">何に使うか</th></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;"><a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">リンク1</a></td><td style="border: 1px solid #bbb; padding: 6px;">Places API (New)</td><td style="border: 1px solid #bbb; padding: 6px;">お店の名前と住所を探す</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;"><a href="https://console.cloud.google.com/apis/library/maps-embed-backend.googleapis.com" target="_blank" rel="noopener">リンク2</a></td><td style="border: 1px solid #bbb; padding: 6px;">Maps Embed API</td><td style="border: 1px solid #bbb; padding: 6px;">記事に地図を出す</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;"><a href="https://console.cloud.google.com/apis/library/pagespeedonline.googleapis.com" target="_blank" rel="noopener">リンク3</a></td><td style="border: 1px solid #bbb; padding: 6px;">PageSpeed Insights API</td><td style="border: 1px solid #bbb; padding: 6px;">お店のホームページの写真を撮る</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;"><a href="https://console.cloud.google.com/apis/library/street-view-image-backend.googleapis.com" target="_blank" rel="noopener">リンク4</a></td><td style="border: 1px solid #bbb; padding: 6px;">Street View Static API</td><td style="border: 1px solid #bbb; padding: 6px;">ホームページの写真が撮れないお店に、お店の方を向いたストリートビューの写真を入れる</td></tr>
+</tbody>
+</table>
+<p><strong>押す前の画面</strong>。リンクを開くと、上に機能の名前が出ます。その下の青い「有効にする」を押します。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map08_streetview.jpg" alt="Street View Static APIの画面" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<p><strong>押したあとの画面</strong>。「管理」と「API が有効です」に変われば合っています。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map01.jpg" alt="有効にしたあとの画面" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<h3 style="padding-left: 30px;">4-2. 1つめの鍵（お店を調べる用）を作る</h3>
+<div style="border: 2px solid #2a6fdb; background: #f3f7ff; padding: 10px 14px; margin: 10px 0;">
+<p style="margin: 0 0 4px 0;"><strong>名前の欄</strong>：ichigyo-shiraberu</p>
+<p style="margin: 0 0 4px 0;"><strong>チェックを入れる3つ</strong>：Places API (New)／PageSpeed Insights API／Street View Static API</p>
+<p style="margin: 0;"><strong>アプリケーションの制限</strong>：「なし」のまま</p>
+</div>
+<ol>
+<li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">認証情報のページ</a>を開き、上の「＋ 認証情報を作成」を押し、出てきた中から「API キー」を押します。</li>
+<li>名前の欄に ichigyo-shiraberu と入れます（先に鍵だけが出て「閉じる」しか押せないときは、「閉じる」を押し、一覧に増えた鍵の名前を押すと、同じ設定の画面が開きます）。</li>
+<li>「API の制限の選択」の欄を押します。長い一覧が出ます。</li>
+<li>一覧のいちばん上の「フィルタ」の所に Places と打ちます。「Places API (New)」が出たら、チェックを入れます。</li>
+<li>フィルタの文字を消して PageSpeed と打ち、「PageSpeed Insights API」にチェックを入れます。</li>
+<li>フィルタの文字を消して Street と打ち、「Street View Static API」にチェックを入れます。</li>
+<li>「OK」を押します。欄のすぐ下の「選択中の API」に、この3つが並んでいれば合っています。</li>
+<li>「アプリケーションの制限」は「なし」のまま、下の「作成」（または「保存」）を押します。</li>
+<li>出てきた鍵（AIza で始まる長い文字）の横の「コピー」を押し、担当の画面の案内どおり、設定の画面の「PLACES_API_KEY=」の右に貼って「変更を保存」を押します。</li>
+</ol>
+<p><strong>流れの1：鍵を作り始める画面</strong>。「＋ 認証情報を作成」を押し、出てきた中から「API キー」を押します。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map02b.jpg" alt="認証情報を作成のメニュー" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<p><strong>流れの2と3：名前と「API の制限の選択」</strong>。上の枠に名前を入れ、下の枠を押します。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map03.jpg" alt="鍵の名前とAPIの制限の選択" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<p><strong>流れの4〜6：フィルタで探してチェック</strong>。一覧はとても長いので、フィルタに名前の一部を打つと、すぐ見つかります。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map06_filter.jpg" alt="フィルタにStreetと打った画面" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<p><strong>流れの7：3つ並んでいれば合っています</strong>。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map04.jpg" alt="選択中のAPIに3つ並んだ画面" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<p><strong>流れの8</strong>：1つめの鍵は「なし」のまま。最後に「保存」を押します。</p>
+<p><img src="https://ichigyo.com/official/myfiles/images/map05.jpg" alt="アプリケーションの制限と保存" style="max-width: 100%; height: auto; border: 1px solid #ccc;" /></p>
+<h3 style="padding-left: 30px;">4-3. 2つめの鍵（地図を出す用）を作る</h3>
+<div style="border: 2px solid #2a6fdb; background: #f3f7ff; padding: 10px 14px; margin: 10px 0;">
+<p style="margin: 0 0 4px 0;"><strong>名前の欄</strong>：ichigyo-chizu</p>
+<p style="margin: 0 0 4px 0;"><strong>チェックを入れる1つ</strong>：Maps Embed API（これだけ）</p>
+<p style="margin: 0;"><strong>アプリケーションの制限</strong>：「ウェブサイト」にして、自分のブログのアドレスを2行入れる（入れる2行は、担当の画面のClaudeが、あなたのブログに合わせて出します）</p>
+</div>
+<ol>
+<li>もう一度<a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">認証情報のページ</a>を開き、「＋ 認証情報を作成」→「API キー」を押します。</li>
+<li>名前の欄に ichigyo-chizu と入れます。</li>
+<li>「アプリケーションの制限」で「ウェブサイト」を選び、「＋ Add」（「追加」と出ることもあります）を押して、案内された2行を1つずつ入れます。</li>
+<li>「API の制限の選択」の欄を押し、フィルタに Embed と打って、「Maps Embed API」<strong>だけ</strong>にチェックを入れ、「OK」を押します。「選択中の API」が「Maps Embed API」の1つだけなら合っています。</li>
+<li>「作成」（または「保存」）を押し、鍵の横の「コピー」を押して、設定の画面の「MAPS_EMBED_KEY=」の右に貼り、「変更を保存」を押します。</li>
+</ol>
+<h3 style="padding-left: 30px;">5. 鍵を2つに分ける理由</h3>
+<p>地図を出す用の鍵は、記事の中に入るので、ほかの人からも見えます。そこで、地図しか出せず、あなたのブログでしか使えない鍵にします。お店を調べる用の鍵は、記事には出ません。</p>
+<p>同じ鍵を2か所に貼らないでください。同じ鍵が入っているときは、ichigyoは地図を入れません。</p>
+<h3 style="padding-left: 30px;">6. すでに設定した方へ（1つめの鍵の確かめ方）</h3>
+<p>前にこの設定をした方も、1つめの鍵に3つ入っているか、一度だけ確かめてください。</p>
+<ol>
+<li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">認証情報のページ</a>を開きます。</li>
+<li>一覧の「ichigyo-shiraberu」（1つめの鍵）の名前を押します。</li>
+<li>「選択中の API」に「Places API (New)」「PageSpeed Insights API」「Street View Static API」の3つがあれば、何もしなくて大丈夫です。</li>
+<li>足りないときは、「API の制限の選択」の欄を押し、上の4-2の流れの4〜7と同じように足して、「保存」を押します。一覧に名前が出てこないときは、上の4-1でその機能を「有効にする」してから戻ります。</li>
+</ol>
+<p>鍵を作り直す必要はありません。貼り直しも要りません（鍵の文字は変わりません）。</p>
+<h3 style="padding-left: 30px;">7. 守ってほしいこと</h3>
+<ul>
+<li>鍵は、チャットに貼らないでください。貼る場所は、案内された設定の画面だけです。</li>
+<li>鍵をコピーしてから貼り終わるまで、ほかの物をコピーしないでください。</li>
+<li>カードの番号は、ご自身でGoogleの画面に入れてください。チャットには書かないでください。</li>
+</ul>
+<h3 style="padding-left: 30px;">8. 料金について</h3>
+<p>ichigyoは、Googleの無料の枠に収まりやすい形で動きます。</p>
+<ul>
+<li>地域の記事は、<strong>月に80〜100本くらいまでなら無料</strong>です。</li>
+<li>それより多く書くと、こえた分は<strong>1本あたり35円ほど</strong>かかります。</li>
+<li>地図を出すのは、何回でも無料です。</li>
+<li>Googleからは、お店を探すことと地図を出すことだけに使います。営業時間・電話・料金は、お店の公式サイトから読みます。</li>
+<li>ichigyoは、ブログごとに1か月に使う回数の上限をかけています。上限に届いた月は、お店の一覧と地図の入らない、ふつうの記事になります。</li>
+<li>同じGoogleのお支払いの登録で、ほかの道具もGoogleマップを使っていると、無料の枠はその分も合わせて数えられます。</li>
+<li>料金はGoogleが変えることがあります（2026年12月に確かめた値段です）。</li>
+</ul>
+<h3 style="padding-left: 30px;">9. こんなときは</h3>
+<table style="border-collapse: collapse; width: 100%;">
+<tbody>
+<tr style="background: #eef3fb;"><th style="border: 1px solid #bbb; padding: 6px; text-align: left;">こまったこと</th><th style="border: 1px solid #bbb; padding: 6px; text-align: left;">すること</th></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">カードの登録が通らない</td><td style="border: 1px solid #bbb; padding: 6px;">別のカードで試してください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">「有効にする」が押せない</td><td style="border: 1px solid #bbb; padding: 6px;">カードの登録がまだ終わっていません。登録に戻ってください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">鍵の一覧に、チェックしたい名前が出てこない</td><td style="border: 1px solid #bbb; padding: 6px;">その機能をまだ「有効にする」していません。4-1のリンクから有効にして、鍵の画面に戻ってください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">担当の画面で「お店を調べられない」「鍵の制限がちがう」と言われた</td><td style="border: 1px solid #bbb; padding: 6px;">1つめの鍵に「Places API (New)」が入っているか、6の手順で確かめてください。「Maps Embed API」だけになっていると、この状態になります</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">お店のホームページの写真が入らない</td><td style="border: 1px solid #bbb; padding: 6px;">1つめの鍵に「PageSpeed Insights API」が入っているか、6の手順で確かめてください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">ストリートビューの写真が、お店の方を向いていない</td><td style="border: 1px solid #bbb; padding: 6px;">1つめの鍵に「Street View Static API」が入っているか、6の手順で確かめてください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">「鍵が入っていません」と言われた</td><td style="border: 1px solid #bbb; padding: 6px;">担当の画面の案内どおりに、もう一度貼り直してください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">地図用の鍵だけうまくいかない</td><td style="border: 1px solid #bbb; padding: 6px;">地域の記事は作れます。地図の代わりに、Googleマップへのリンクが入ります。2つめの鍵が「Maps Embed API」とブログのアドレス2行になっているか確かめてください</td></tr>
+<tr><td style="border: 1px solid #bbb; padding: 6px;">それでも直らない</td><td style="border: 1px solid #bbb; padding: 6px;">Facebookグループでご相談ください</td></tr>
+</tbody>
+</table>
