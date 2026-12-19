@@ -79,7 +79,13 @@ def main():
                 f.write(encode(current))
         checked(path, site, pid, sha)
         index = dest / 'index.csv'
-        name = str(path.relative_to(dest))
+        # The legacy restore command treats index paths as raw HTML.
+        html = path.with_suffix('.html.txt')
+        if not html.exists():
+            with html.open('xb') as f:
+                f.write(current['content'].encode())
+        require(html.read_bytes() == current['content'].encode())
+        name = str(html.relative_to(dest))
         with index.open('a+', encoding='utf-8-sig', newline='') as f:
             f.seek(0)
             rows = list(csv.reader(f))
@@ -92,6 +98,7 @@ def main():
         return
     sha = a.hashes[0]
     old = checked(file(sha), site, pid, sha)
+    require(file(sha).with_suffix('.html.txt').read_bytes() == old['content'].encode())
     if a.mode == 'verify':
         test = dict(current, content='dry-run')
         require(old == current == dict(test, **payload(old, test)))
