@@ -93,6 +93,24 @@ def before_write(wp, path, data):
     from gpt_prose import require_prose
     from gpt_local_tail import fetch_posts, reference_tail
     layout(body)
+    if 'の情報は、それぞれの' in body or os.getenv('ICHIGYO_PLACES_JSON'):
+        from places_fetch import load, clean_address
+        from official_places import norm
+        from html import unescape
+        info = load() or {}
+        if info.get('origin') == 'official' or 'の情報は、それぞれの' in body:
+            if info.get('origin') != 'official' or 'Google マップの公開データ' in body:
+                raise SystemExit('OFFICIAL_NG source')
+            used = set()
+            for heading, section, _ in school_parts(body):
+                table = TABLE.search(section)
+                shot = IMAGE.match(section.lstrip())
+                matches = [x for x in info['places'] if norm(x['name']) in norm(heading)
+                           and table and norm(clean_address(x['address'])) in norm(plain(table[0]))
+                           and shot and 'href="'+x['website']+'"' in unescape(shot[0])]
+                if len(matches)!=1 or matches[0]['id'] in used:
+                    raise SystemExit('OFFICIAL_NG heading, address or official capture link')
+                used.add(matches[0]['id'])
     require_prose(body)
     req = json.loads(Path(os.environ['ICHIGYO_TAIL_REQUEST']).read_text(encoding='utf-8'))
     site = wp.base.split('/wp-json/')[0]
