@@ -91,7 +91,7 @@ def before_write(wp, path, data):
     if not (is_local(body) or is_local(previous) or os.getenv('ICHIGYO_TAIL_REQUEST')):
         return
     from gpt_prose import require_prose
-    from gpt_local_tail import fetch_posts, tail
+    from gpt_local_tail import fetch_posts, reference_tail
     layout(body)
     require_prose(body)
     req = json.loads(Path(os.environ['ICHIGYO_TAIL_REQUEST']).read_text(encoding='utf-8'))
@@ -101,7 +101,7 @@ def before_write(wp, path, data):
     excluded = current['id'] if current.get('status') == 'publish' else None
     if (site != req['site'] or category not in cats or req['exclude'] != excluded):
         raise SystemExit('LOCAL_TAIL_NG サイト・カテゴリ・除外IDを確認してください。')
-    latest = {p['id']: tail(p['content']['rendered']) for p in fetch_posts(site, category)
+    latest = {p['id']: reference_tail(p['content']['rendered']) for p in fetch_posts(site, category)
               if p['id'] != excluded}
     from gpt_local_tail import fingerprint
     expected = {r['id']: fingerprint(r['content']) for r in req['比較先']}
