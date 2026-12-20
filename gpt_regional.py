@@ -105,8 +105,10 @@ def before_write(wp, path, data):
             for heading, section, _ in school_parts(body):
                 table = TABLE.search(section)
                 shot = IMAGE.match(section.lstrip())
+                cells = [norm(plain(td)) for td in re.findall(r'<td\b[^>]*>(.*?)</td>', table[0], re.S)] if table else []
+                addresses = [b for a,b in zip(cells,cells[1:]) if a=='住所']
                 matches = [x for x in info['places'] if norm(x['name']) in norm(heading)
-                           and table and norm(clean_address(x['address'])) in norm(plain(table[0]))
+                           and addresses == [norm(clean_address(x['address']))]
                            and shot and 'href="'+x['website']+'"' in unescape(shot[0])]
                 if len(matches)!=1 or matches[0]['id'] in used:
                     raise SystemExit('OFFICIAL_NG heading, address or official capture link')
