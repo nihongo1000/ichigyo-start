@@ -4,16 +4,38 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from urllib.parse import urlsplit
+
+# 読み取り（check〜cannibal）と、リライト・新記事の前の確かめ（配布版 v7.22〜v7.37 の gsc_fetch.py）
+OPERATIONS = ('check', 'queries', 'candidates', 'cannibal', 'rewrite_check', 'title_check', 'boost_candidates',
+              'boost_check', 'fallback', 'new_check', 'kw_weekly_run', 'kw_weekly_next')
+# 週1回の語の点検（配布版 v7.29・v7.30 の kw_weekly.py）。同じ Google の認証で読む
+WEEKLY = {'kw_weekly_run': 'run', 'kw_weekly_next': 'next'}
+# 記録（暗号化記録に入る小さいファイル）。読む前にキットへ写し、道具が書いた分は記録へ戻す
+HISTORY_IN = ('rewrite_log.csv', 'skip_urls.txt', 'title_log.csv', 'rewrite_first.csv', 'rewrite_weekly.csv', 'kw_weekly')
+HISTORY_OUT = ('rewrite_first.csv', 'rewrite_weekly.csv', 'kw_weekly')
+
+
+def copy_history(source, target, names):
+    for name in names:
+        src, dst = source / name, target / name
+        if not src.exists() or (dst.exists() and src.resolve() == dst.resolve()):
+            continue
+        if src.is_dir():
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+        else:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('state', type=Path, help='ichigyo_state.py で復元した先')
     parser.add_argument('kit', type=Path, help='wp_auto を含む、展開済みのキット')
-    parser.add_argument('operation', choices=('check', 'queries', 'candidates', 'cannibal'))
+    parser.add_argument('operation', choices=OPERATIONS)
     parser.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
@@ -37,9 +59,16 @@ def main():
     login = Path(__file__).resolve().with_name('sc_login.py')
     subprocess.run([sys.executable, '-I', str(login), 'patch', str(args.kit)],
                    check=True, stdout=subprocess.DEVNULL)
-    reader = args.kit / 'wp_auto' / 'scripts' / 'gsc_fetch.py'
+    scripts = args.kit / 'wp_auto' / 'scripts'
+    if args.operation in WEEKLY:
+        command = [str(scripts / 'kw_weekly.py'), WEEKLY[args.operation]]
+    else:
+        command = [str(scripts / 'gsc_fetch.py'), args.operation]
     env = dict(os.environ, GSC_SA_JSON=json.dumps(credential), GSC_SITE=registered)
-    return subprocess.run([sys.executable, str(reader), args.operation, *args.arguments], env=env).returncode
+    copy_history(args.state / 'wp_auto', args.kit / 'wp_auto', HISTORY_IN)
+    code = subprocess.run([sys.executable, *command, *args.arguments], env=env).returncode
+    copy_history(args.kit / 'wp_auto', args.state / 'wp_auto', HISTORY_OUT)
+    return code
 
 
 if __name__ == '__main__':
