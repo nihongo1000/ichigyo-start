@@ -177,6 +177,13 @@ def main():
     if not header or header[1].startswith('wp:'):
         p.error('先頭コメントにタイトルを入れてください。')
     title, body = header[1], original[header.end():]
+    # タイトルの決まり（配布版 v7.27 の rule_gate.py。オーナーが 2026-12-20 に GPT版にも入れると決めた）：「｜」なし・36字まで など
+    sys.path.insert(0, str(scripts))
+    import rule_gate
+    bad = rule_gate.title_problems(title)
+    if bad:
+        raise SystemExit('TITLE_RULE_NG タイトルを直してください: ' + ' ／ '.join(bad) + f'　タイトル:「{title}」')
+    print('TITLE_RULE_OK')
     if '<!-- wp:' not in body:
         raise SystemExit('本文はWordPressのブロックHTMLで渡してください。')
     facts = args.facts.read_text(encoding='utf-8') if args.facts.is_file() else ''
