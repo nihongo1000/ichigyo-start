@@ -1,6 +1,6 @@
 # ichigyo 自動投稿：リンクから始まったクラウドの Claude への指示書
 
-版: 2026-12-21 v7.43（この行が無い古いファイルは使わない）
+版: 2026-12-22 v7.44（この行が無い古いファイルは使わない）
 
 あなた（Claude）は claude.ai/code のセッションの中にいる。お客さんは、購入時に渡されたリンクを押して Enter を押しただけ。
 最初の文に **合言葉** が入っている（2回目からは環境の設定 `ICHIGYO_PASS` に入っている）。公開リポジトリ `nihongo1000/ichigyo-start` には、この指示書・鍵のかかった部品 `ichigyo_set.enc`・記録の道具 `ichigyo_state.py`・Cocoon 用の置きかえの道具 `cocoon_convert.py` などがある。
@@ -369,7 +369,7 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
   1. 調べる：`python3 scripts/rank_research.py collect "<語>" --out $D --count 10 | tee $D/rank_research.log`（検索の鍵があるブログで3〜5分、無いブログで6〜15分。もとのランキングツールのプログラムそのものが、上位7サイトを読み（`rival_read.py` が全文を読んで、見出しごとの論点の一覧と `rank_pack/論点マップ.md` にする）、候補を多くて10拾い、候補ごとに公式サイトと料金のページを開いて事実を取る。鍵は使わない）。最後の行が `RANK_RESEARCH OK …` なら次へ。`RANK_RESEARCH NG` は1回だけやり直し、だめなら**いつもどおり本体で作る**（止めない）。
   2. 順位と表：`python3 scripts/rank_national.py table $D/rank_pack` → `RANK_OK <数>`（公式サイトで確かめられた候補だけ。多くて10）。`RANK_FEW`（3つ未満）なら、いつもどおり本体で作る。
   2b. 公式サイトのキャプチャ（もとのランキングツールの「公式サイトキャプチャ」と同じ。横1280・高さ600）：`python3 scripts/rank_shots.py $D/rank_pack $D/img` → 候補ごとに `SHOT 〈順位〉 〈名前〉: [[IMG name="shot_NN" …]]` の行と、最後に `SHOTS_SAVED <撮れた数>/<候補の数>`（1〜2分。鍵は使わない。クラウドの画面にはじめから入っているブラウザで撮る）。撮れた画像（`$D/img/shot_NN.jpg`）は1枚ずつ見て、同意の枠・ログインの画面・広告だけ・ほぼ白い物は使わない（その候補を `rank_pack/rank.json` の `shots` から外す）。`SHOTS_NOBROWSER`・`SHOT_NG` でも止めない（その候補はキャプチャ無し）。
-  3. 書く：`prompts/rank_article.md` を読み、そこにある「書く前に読むもの」を全部読んでから、`$D/記事.md` を書く。大見出しの並びは、もとのツールと同じ「比較表 → 第1位〜 → 選び方 → 目的別まとめ → …」（比較表と第1位の間に、ほかの大見出しを入れない）。2b の `SHOT` の行は、その候補の基本情報の表のある小見出しのすぐ下に置く。文体は 8-2 の `speech_custom.txt`。
+  3. 書く：`prompts/rank_article.md` を読み、そこにある「書く前に読むもの」を全部読んでから、`$D/記事.md` を書く。大見出しの並びと候補ごとの小見出しは、もとのランキングツールの指示書（`ranking_tool/prompts/article_ranking_v8.txt`）の、その語の型（TYPE-A〜D・標準）の「H2構成」と【階層ロック】のとおり（はじめの比較表は、その型の「比較一覧表」の大見出しのすぐ下。どの候補も第1の小見出しは「〈名前〉の料金・基本情報」。v7.44。手順書に並びを書き写さず、指示書をそのまま使う）。`rank_national.py check` が、指示書をそのまま読んで比べる。2b の `SHOT` の行は、その候補の「料金・基本情報」の小見出しのすぐ下に置く。文体は 8-2 の `speech_custom.txt`。
   4. 検査：`python3 scripts/rank_national.py check $D/記事.md --pack $D/rank_pack` が `RANK_CHECK OK` になるまで直す（最大3回。だめなら投稿せず、その語は使わないで報告に1行）→ `python3 scripts/md_to_wp.py $D/記事.md > $D/draft.html` → `python3 scripts/rank_research.py audit $D/draft.html --keyword "<語>" --pack $D/rank_pack --count <載せた候補の数>`（`RANK_AUDIT CRITICAL` は 8-6 の5と同じ扱い）→ `python3 scripts/content_check.py $D/draft.html --type RANKING --keyword "<語>"` と `python3 scripts/style_check.py $D/draft.html`（FAIL は 8-3 と同じ直し方）。
   5. 画像：`python3 scripts/make_images_wp.py /home/user/ichigyo/tool config_ANIME.json $D/記事.md $D/img --no-manga --catch "<14字以内>" --age "<SITE.md の読者の年代>" --local --max 3`（もとのランキングツールの設定「H2画像の最大枚数 3・文字入れなし」と同じ。大見出しの写真は、はじめの3つ＝第1位〜第3位だけに入る。`--local` で、文字の無い写真になり、小見出しの絵は作らない。**作った写真をほかの大見出しに付けかえない・足さない**（`SITE.md` に大見出しの枚数の決まりがあっても、ランキングの形ではこちらを先にする）。第1位から最後の順位までは、どれにも 2b の公式サイトのキャプチャが入る。それより後の大見出し（選び方・目的別まとめ など）には画像を入れない。人の写り方などの決まりは 8-6 の6と同じ）。
   6. 投稿：`python3 scripts/wp_post.py publish $D/記事.md $D/img --status draft`（**下書き**）。
