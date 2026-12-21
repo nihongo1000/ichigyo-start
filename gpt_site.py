@@ -16,6 +16,11 @@ import ichigyo_state as state
 FIELDS = ('WP_SITE', 'WP_USER', 'WP_APP_PASSWORD')
 MARKER = 'wp_auto/site_profile.json'
 AUTH = 'wp_auto/gsc_oauth.json'
+GSC_OPERATIONS = ('check', 'queries', 'candidates', 'cannibal', 'rewrite_check', 'title_check',
+                  'boost_candidates', 'boost_check', 'fallback', 'new_check', 'kw_weekly_run', 'kw_weekly_next')
+GSC_URL_OPERATIONS = ('queries', 'rewrite_check', 'title_check', 'boost_check')
+GSC_HISTORY = ('rewrite_log.csv', 'skip_urls.txt', 'title_log.csv', 'rewrite_first.csv', 'rewrite_weekly.csv')
+GSC_HISTORY_DIRS = ('kw_weekly',)
 
 
 def select(url, env):
@@ -95,9 +100,10 @@ def save(directory, url, secondary, create=False):
 
 
 def search(directory, url, secondary, original_env, args):
-    if len(args) < 2 or args[1] not in ('check', 'queries', 'candidates', 'cannibal'):
+    if len(args) < 2 or args[1] not in GSC_OPERATIONS:
         state.die('SITE_GSC_ARGUMENTS')
-    if args[1] == 'queries' and (len(args) != 3 or not args[2].startswith(url + '/')):
+    if args[1] in GSC_URL_OPERATIONS and (len(args) != (3 if args[1] == 'queries' else 4)
+                                          or not args[2].startswith(url + '/')):
         state.die('SITE_QUERY_MISMATCH')
     kit = Path(args[0]).resolve()
     with TemporaryDirectory() as tmp:
@@ -105,11 +111,16 @@ def search(directory, url, secondary, original_env, args):
         local = Path(tmp) / 'reader'
         scripts = local / 'wp_auto/scripts'
         scripts.mkdir(parents=True)
-        shutil.copyfile(kit / 'wp_auto/scripts/gsc_fetch.py', scripts / 'gsc_fetch.py')
-        for name in ('rewrite_log.csv', 'skip_urls.txt'):
+        # gsc_fetch.py uses search_bridge.py / ichigyo_ai.py for the same-meaning check (code only, no site data).
+        for code in (kit / 'wp_auto/scripts').glob('*.py'):
+            shutil.copyfile(code, scripts / code.name)
+        for name in GSC_HISTORY:
             history = directory / 'wp_auto' / name
             if history.is_file():
                 shutil.copyfile(history, scripts.parent / name)
+        for name in GSC_HISTORY_DIRS:
+            if (directory / 'wp_auto' / name).is_dir():
+                shutil.copytree(directory / 'wp_auto' / name, scripts.parent / name)
         source = directory
         if secondary:
             # Only the credential is shared. Never persist it on the other site.
@@ -127,8 +138,23 @@ def search(directory, url, secondary, original_env, args):
             source = Path(tmp) / 'session'
             (source / AUTH).parent.mkdir(parents=True)
             (source / AUTH).write_text(json.dumps({'site': url + '/', 'credentials': auth}))
-        return subprocess.run([sys.executable, '-I', str(ROOT / 'gpt_gsc.py'),
+        code = subprocess.run([sys.executable, '-I', str(ROOT / 'gpt_gsc.py'),
                                str(source), str(local), *args[1:]]).returncode
+        # The rewrite gate in wp_post.py update reads these records from the kit it runs from.
+        # Each record carries the article URL, and wp_post.py compares it with the post it changes.
+        work = scripts.parent / 'rewrite' / 'work'
+        if work.is_dir():
+            target = kit / 'wp_auto' / 'rewrite' / 'work'
+            for record in work.glob('*.json'):
+                target.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(record, target / record.name)
+        for name in ('rewrite_first.csv', 'rewrite_weekly.csv'):
+            if (scripts.parent / name).is_file():
+                shutil.copyfile(scripts.parent / name, directory / 'wp_auto' / name)
+        for name in GSC_HISTORY_DIRS:
+            if (scripts.parent / name).is_dir():
+                shutil.copytree(scripts.parent / name, directory / 'wp_auto' / name, dirs_exist_ok=True)
+        return code
 
 
 def main():

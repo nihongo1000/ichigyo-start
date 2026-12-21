@@ -48,6 +48,34 @@ class SiteTests(unittest.TestCase):
     def test_cross_site_query(self):
         self.denied(profiles.search, None, self.one, False, self.env, ['kit', 'queries', self.two + '/'])
 
+    def test_rewrite_checks(self):
+        # 配布版のリライトの確かめも、ほかのサイトの URL では動かさない
+        for op in ('rewrite_check', 'title_check', 'boost_check'):
+            self.denied(profiles.search, None, self.one, False, self.env, ['kit', op, self.two + '/a/', '5'])
+            self.denied(profiles.search, None, self.one, False, self.env, ['kit', op, self.one + '/a/'])
+        self.denied(profiles.search, None, self.one, False, self.env, ['kit', 'publish'])
+
+    def test_rewrite_record_reaches_kit(self):
+        # 確かめの記録は、wp_post.py update が読むキットの rewrite/work に戻る
+        with tempfile.TemporaryDirectory() as tmp:
+            kit, site = Path(tmp) / 'kit', Path(tmp) / 'site'
+            (kit / 'wp_auto/scripts').mkdir(parents=True)
+            (kit / 'wp_auto/scripts/gsc_fetch.py').write_text('')
+            (site / 'wp_auto').mkdir(parents=True)
+            (site / 'wp_auto/title_log.csv').write_text('h\n')
+
+            def fake(cmd, **kw):
+                reader = Path(cmd[4])
+                self.assertTrue((reader / 'wp_auto/title_log.csv').is_file())
+                work = reader / 'wp_auto/rewrite/work'
+                work.mkdir(parents=True)
+                (work / '5_gsc_check.json').write_text('{}')
+                return profiles.subprocess.CompletedProcess(cmd, 0)
+            with patch.object(profiles.subprocess, 'run', side_effect=fake):
+                code = profiles.search(site, self.one, False, self.env, [str(kit), 'rewrite_check', self.one + '/a/', '5'])
+            self.assertEqual(code, 0)
+            self.assertTrue((kit / 'wp_auto/rewrite/work/5_gsc_check.json').is_file())
+
 
 if __name__ == '__main__':
     unittest.main()
