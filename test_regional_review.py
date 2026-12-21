@@ -70,3 +70,16 @@ class ReviewOrder(unittest.TestCase):
             wp.req.return_value['content']['raw'] = html.replace(PHOTO,P+PHOTO)
             with self.assertRaisesRegex(SystemExit,'CAPTURE_TABLE_NG'):
                 before_write(wp,'/posts/5',dict(status='publish'))
+
+class LegacyComparison(unittest.TestCase):
+    def test_all_reference_sections_only(self):
+        from gpt_local_tail import reference_tail
+        old = sample(False).replace(END, '<h3>B</h3><p>Second class</p>'+END)
+        with self.assertRaises(ValueError):
+            tail(old)
+        rows = reference_tail(old)
+        self.assertIn(('p','Second class'), rows)
+        self.assertEqual(rows[-1], ('p','Second difference'))
+        self.assertEqual(reference_tail(sample(False)), tail(sample(False)))
+        with self.assertRaises(ValueError):
+            reference_tail('<h2>Comparison</h2>')
