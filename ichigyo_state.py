@@ -74,6 +74,15 @@ OPENER = urllib.request.build_opener(NoRedirect)
 
 
 def call(method, route, body=None, query=None):
+    # The state client is never an article editor, even for a partial change.
+    if method == "GET":
+        if body is not None or any(str(k).lower() in {"_method", "rest_route"} for k in (query or {})):
+            die("STATE_ROUTE_DENIED")
+    elif not (method == "POST" and not query and re.fullmatch(r"pages(?:/[1-9][0-9]*)?", route)
+              and isinstance(body, dict) and set(body) == {"slug", "title", "status", "content"}
+              and body["slug"] == SLUG and body["title"] == TITLE and body["status"] == "private"
+              and isinstance(body["content"], str) and body["content"].startswith(HEAD)):
+        die("STATE_ROUTE_DENIED")
     base = site()
     q = dict(query or {})
     urls = [f"{base}/wp-json/wp/v2/{route}" + ("?" + urllib.parse.urlencode(q) if q else "")]
