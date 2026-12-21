@@ -76,15 +76,38 @@ def layout(body, expected=None):
     return len(parts)
 
 
+def copy_gate(wp, current, data, body):
+    """地域の記事の使い回しを、点数に関係なく公開しない（配布版 v7.42 と同じ local_copy.py。オーナーの決め事 2026-12-21）。
+    公開・予約にするとき、または公開中の記事の本文を書きかえるときだけ見る。ブログのほかの地域の記事（公開・下書きなど）と
+    ほぼ同じ文（地名・店名・数字だけ入れかえた文も同じに数える）が15%以上なら書き込まない。読めないときも書き込まない"""
+    live = data.get('status') in ('publish', 'future') or (
+        'content' in data and current.get('status') in ('publish', 'future') and data.get('status') in (None, 'publish', 'future'))
+    if not live:
+        return
+    t = data.get('title', current.get('title') or '')
+    title = (t.get('raw') or t.get('rendered') or '') if isinstance(t, dict) else str(t or '')
+    try:
+        import local_copy
+    except ImportError as exc:
+        raise SystemExit('LOCAL_COPY_NG 使い回しの確かめの道具（local_copy.py）がありません。公開しません。') from exc
+    try:
+        ng, why = local_copy.gate_body(wp, current.get('id'), title, body)
+    except SystemExit as exc:
+        raise SystemExit('LOCAL_COPY_NG ほかの地域の記事を読めず、比べられませんでした。公開しません。') from exc
+    if ng:
+        raise SystemExit(f'LOCAL_COPY_NG ほかの地域の記事とほぼ同じ文が {why.split("=")[1]} あります（15%未満にする）。公開・書き込みはしていません。')
+
+
 def before_write(wp, path, data):
     """本文なしの公開操作も、保存済み本文と公開記事一覧を取得して検査する。"""
     if 'content' not in data and data.get('status') not in ('publish', 'future'):
         return
     current = {}
     if path.rstrip('/') != '/posts':
-        current = wp.req('GET', path, query={'context': 'edit', '_fields':'id,status,categories,content'})
+        current = wp.req('GET', path, query={'context': 'edit', '_fields':'id,status,categories,content,title'})
     previous = current['content']['raw'] if current else ''
     body = data.get('content', previous)
+    copy_gate(wp, current, data, body)
     if data.get('status') in ('publish','future') and current.get('status') == 'draft' and is_local(previous):
         if data.get('content', previous) != previous:
             raise SystemExit('下書き本文の変更と公開は同時にできません。')

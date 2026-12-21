@@ -63,6 +63,7 @@ class ReviewOrder(unittest.TestCase):
                 check_regional_review(html+'<p>Another sentence</p>')
             wp = Mock(base='https://example.org/wp-json/wp/v2')
             wp.req.return_value = dict(id=5,status='draft',categories=[2],content=dict(raw=html))
+            wp.all.return_value = []  # ほかの地域の記事なし（使い回しの確かめ v7.42）
             with patch('gpt_local_tail.fetch_posts',return_value=[]), patch('gpt_prose.analyze',return_value=Mock(passed=True)):
                 with self.assertRaisesRegex(SystemExit,'比較先'):
                     before_write(wp,'/posts/5',dict(status='publish'))
