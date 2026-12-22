@@ -95,8 +95,6 @@ def before_write(wp, path, data):
     from gpt_prose import require_prose
     from gpt_local_tail import fetch_posts, reference_tail
     layout(body)
-    from gpt_map_preview import guard
-    guard(wp, current, data, body)
     if 'の情報は、それぞれの' in body or os.getenv('ICHIGYO_PLACES_JSON'):
         from places_fetch import load, clean_address
         from official_places import norm
@@ -131,3 +129,6 @@ def before_write(wp, path, data):
     expected = {r['id']: fingerprint(r['content']) for r in req['比較先']}
     if {i: fingerprint(rows) for i, rows in latest.items()} != expected:
         raise SystemExit('LOCAL_TAIL_NG 比較先が変わりました。再照合が必要です。')
+
+    from gpt_map_preview import guard
+    guard(wp, current, data, body)
