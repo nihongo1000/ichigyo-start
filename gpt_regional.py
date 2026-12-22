@@ -87,6 +87,8 @@ def before_write(wp, path, data):
     body = data.get('content', previous)
     from gpt_similarity import check
     check(wp, current.get("id"), body)
+    from gpt_intent import before
+    before(wp, current.get("id"), body)
     if data.get('status') in ('publish','future') and current.get('status') == 'draft' and is_local(previous):
         if data.get('content', previous) != previous:
             raise SystemExit('下書き本文の変更と公開は同時にできません。')
