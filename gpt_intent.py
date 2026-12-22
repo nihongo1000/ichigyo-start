@@ -70,6 +70,22 @@ def validate(folder,site,pid,body,review=True):
     need(raw['site']==site and site.startswith('https://'), 'site')
     need(type(raw['id']) is int and raw['id']==(pid or 0),'id')
     terms=inventory(raw)
+    capture=load(folder/'capture.json')
+    need(isinstance(capture,list),'capture')
+    for r in capture:
+        need(r['kind'] in ('web','qa','suggest') and r['q'].strip(),'source')
+        for key in ('related','suggest','questions','gsc'):
+            need(set(r.get(key,[])) <= set(raw[key]),'omitted '+key)
+    need(any(r['kind']=='web' and r['q']==raw['keyword'] and r.get('ok') and
+             r.get('results') for r in capture),'primary search')
+    need(len({''.join(r['q'].split()).casefold() for r in capture
+              if r['kind']=='web' and r['q'] in raw['searches'] and r.get('ok')
+              and r.get('results')})>=5,'missing search records')
+    need(any(r['kind']=='qa' and r.get('ok') for r in capture),'question search')
+    need(any(r['kind']=='suggest' and r.get('ok') for r in capture),'suggest search')
+    if body is None:
+        print('INTENT_RESEARCH_OK queries='+str(len(terms)))
+        return
     answers=load(folder/'answers.json')
     need(set(answers)==set(terms), 'unmapped or extra queries')
     parts=sections(body)
@@ -84,7 +100,7 @@ def validate(folder,site,pid,body,review=True):
         need(quote and quote != clean(term) and row['heading'] and
              any(row['heading']==h and quote in text for h,text in parts),f'answer {i}')
     need(any(not v.get('outside') and terms[k]-{'gaps'} for k,v in answers.items()), 'no search answer')
-    stamp=digest(json.dumps([raw,answers,parts],ensure_ascii=False,sort_keys=True))
+    stamp=digest(json.dumps([raw,answers,parts,capture],ensure_ascii=False,sort_keys=True))
     if not review:
         print(stamp)
         return
@@ -116,8 +132,11 @@ def before(wp,pid,body):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('html',type=Path)
+    p.add_argument('html',type=Path,nargs='?')
+    p.add_argument('--research-only',action='store_true')
     p.add_argument('--id',type=int,default=0)
     p.add_argument('--digest',action='store_true')
     a=p.parse_args()
-    check(os.environ['WP_SITE'].rstrip('/'),a.id,a.html.read_text(),not a.digest)
+    if not a.research_only and not a.html:
+        p.error('html is required')
+    check(os.environ['WP_SITE'].rstrip('/'),a.id,None if a.research_only else a.html.read_text(),not a.digest)

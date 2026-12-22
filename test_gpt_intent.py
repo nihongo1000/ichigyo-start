@@ -13,12 +13,15 @@ class Intent(unittest.TestCase):
         self.folder=Path(tmp.name)
         self.site='https://test.invalid'
         self.body='<h2>Costs</h2><p>Entry costs <strong>five</strong> coins.</p>'
-        self.raw=dict(site=self.site,id=8,keyword='fee',searches=list('abcde'),
+        self.raw=dict(site=self.site,id=8,keyword='a',searches=list('abcde'),
             rivals={self.site+'/'+str(i):'terms' for i in range(7)},
             gaps=['what fee'],related=['cost'],questions=[],suggest=[],secondary=[],gsc=[],
             empty=dict(questions='none',suggest='none',secondary='none',gsc='zero'),
             serp_status='checked',gsc_status='checked',gsc_evidence='report',serp_evidence='results')
         self.answers=dict.fromkeys(['what fee','cost'],dict(heading='Costs',quote='Entry costs five coins.'))
+        self.cap=[dict(kind='web',ok=True,q=q,results=['result'],related=['cost']) for q in 'abcde']
+        self.cap.extend(dict(kind=k,ok=True,q='a') for k in ('qa','suggest'))
+        self.save('capture',self.cap)
         self.save('research',self.raw)
         self.save('answers',self.answers)
         with redirect_stdout(StringIO()) as s:
@@ -27,6 +30,11 @@ class Intent(unittest.TestCase):
             checked=dict.fromkeys(self.answers,'ANSWERED'),findings='covers cost'))
     def save(self,key,data):
         (self.folder/(key+'.json')).write_text(json.dumps(data))
+    def test_unmapped_capture(self):
+        self.cap[1]['related'].append('missed')
+        self.save('capture',self.cap)
+        with self.assertRaisesRegex(SystemExit,'omitted'):
+            g.validate(self.folder,self.site,8,self.body,False)
     def test_valid(self):
         g.validate(self.folder,self.site,8,self.body.replace('<strong>','').replace('</strong>',''))
     def test_id_site_or_stale_review(self):
