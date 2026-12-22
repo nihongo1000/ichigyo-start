@@ -73,6 +73,8 @@ def layout(body, expected=None):
             reject('表の直後に紹介文を置いてください。')
     if sum(1 for _ in regional_images(body)) != len(parts):
         raise SystemExit('CAPTURE_TABLE_NG 教室の外にキャプチャがあります。')
+    from gpt_full_school import check
+    check(body, parts)
     return len(parts)
 
 
@@ -95,6 +97,8 @@ def before_write(wp, path, data):
     from gpt_prose import require_prose
     from gpt_local_tail import fetch_posts, reference_tail
     layout(body)
+    from gpt_map_preview import guard
+    guard(wp, current, data, body)
     if 'の情報は、それぞれの' in body or os.getenv('ICHIGYO_PLACES_JSON'):
         from places_fetch import load, clean_address
         from official_places import norm
@@ -121,7 +125,7 @@ def before_write(wp, path, data):
     category = req['category']
     cats = data.get('categories', current.get('categories', []))
     excluded = current['id'] if current.get('status') == 'publish' else None
-    if (site != req['site'] or category not in cats or req['exclude'] != excluded):
+    if (site != req['site'] or category not in cats or (req['exclude'] or None) != excluded):
         raise SystemExit('LOCAL_TAIL_NG サイト・カテゴリ・除外IDを確認してください。')
     latest = {p['id']: reference_tail(p['content']['rendered']) for p in fetch_posts(site, category)
               if p['id'] != excluded}
