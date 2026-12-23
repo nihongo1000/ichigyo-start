@@ -132,5 +132,21 @@ def before_write(wp, path, data):
     if {i: fingerprint(rows) for i, rows in latest.items()} != expected:
         raise SystemExit('LOCAL_TAIL_NG 比較先が変わりました。再照合が必要です。')
 
-    from gpt_map_preview import guard
-    guard(wp, current, data, body)
+    check_static_map(body)
+
+
+def check_static_map(body):
+    # オーナー決定。GPT版の地図の目視は公開後にClaudeが点検する。
+    # WP.reqによる本文更新と、保存済み本文の公開の双方で静的検査を維持。
+    from area_map_check import validate_area_map
+    from places_fetch import mask_key
+    import sys
+    query = os.getenv('ICHIGYO_AREA_MAP_QUERY', '')
+    try:
+        if not query and '--area-map-query' in sys.argv:
+            query = sys.argv[sys.argv.index('--area-map-query') + 1]
+        validate_area_map(mask_key(body), query)
+        validate_area_map(body, query, inserted=True)
+    except (ValueError, IndexError):
+        raise SystemExit('AREA_MAP_STATIC_NG 地図HTMLと予定した検索語を確認してください。') from None
+    print('AREA_MAP_STATIC_OK')

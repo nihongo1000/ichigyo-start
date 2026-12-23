@@ -29,3 +29,13 @@ class Preview(unittest.TestCase):
                 f.with_suffix('.png').unlink()
                 with self.assertRaises(SystemExit):
                     guard(w,post,dict(status='publish'),body)
+
+class StaticMap(unittest.TestCase):
+    def test_static_write(self):
+        from gpt_regional import check_static_map
+        body = '<iframe src="https://www.google.com/maps/embed/v1/search?key=example-key&amp;q=local&amp;language=ja"></iframe>'
+        with patch.dict(os.environ, ICHIGYO_AREA_MAP_QUERY='local', MAPS_EMBED_KEY='example-key'):
+            check_static_map(body)
+            for invalid in ('', body*2, body.replace('local','wrong'), body.replace('example-key','{{MAPS_KEY}}'), body.replace('https:', 'http:')):
+                with self.assertRaisesRegex(SystemExit, 'AREA_MAP_STATIC_NG'):
+                    check_static_map(invalid)
