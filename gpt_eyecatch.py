@@ -28,7 +28,7 @@ def read_settings():
     settings = json.loads(path.read_text(encoding='utf-8'))
     if (not isinstance(settings, dict)
             or settings.get('featured', 'anime') not in ('anime', PHOTO_TITLE)
-            or settings.get('body_illustrations', 'anime') != 'anime'):
+            or settings.get('body_illustrations', 'anime') not in ('anime', 'watercolor')):
         raise ValueError('ブログの画像設定が不正です。')
     rules = settings.get('visual_rules', {})
     if (not isinstance(rules, dict) or not isinstance(rules.get('default', ''), str)
@@ -46,12 +46,14 @@ def read_settings():
 def visual_rules(settings, topic):
     rules = settings.get('visual_rules', {})
     instructions = rules.get('default', '')
+    mode = settings.get('body_illustrations', 'anime')
     for exception in rules.get('exceptions', []):
         if any(term.casefold() in topic.casefold() for term in exception['terms']):
             instructions = exception['instructions']
-            if exception.get('body_illustrations') == 'watercolor':
-                instructions = '【本文図解の画風優先指定】透明水彩画。写真は写真のまま。\n' + instructions
+            mode = exception.get('body_illustrations', mode)
             break
+    if mode == 'watercolor':
+        instructions = '【本文図解の画風優先指定】透明水彩画。写真は写真のまま。\n' + instructions
     return '\n'.join(filter(None, (instructions, rules.get('always', ''))))
 
 
