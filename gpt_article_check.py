@@ -13,6 +13,7 @@ import subprocess
 import sys
 from urllib.parse import urlsplit
 
+from gpt_prose import check_both
 from gpt_balloons import require_balloons
 from gpt_capture_tables import require_review_capture, require_review_capture_record
 from gpt_list_diagrams import IMAGE, image_role, media_id, require_list_diagrams, sections
@@ -203,7 +204,6 @@ def main():
     elif any(value is not None for value in (args.official_capture_id, args.official_capture_review, args.capture_unavailable)):
         p.error('公式キャプチャの指定は口コミ・評判の記事で使ってください。')
     require_balloons(body)
-    from gpt_prose import check_both
     style = check_both(args.article, scripts, expected=original, header_end=header.end())
     article = Article(body)
     size = len(re.sub(r'\s', '', ''.join(article.text)))
