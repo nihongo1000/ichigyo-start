@@ -66,9 +66,13 @@ def install(scripts):
         (axes, "def build(places, facts, region, kind, seed, deai=''):", "def build(places, facts, region, kind, seed, deai='', focus=''):"),
         (axes, 'seed, deai=a.deai)', 'seed, deai=a.deai, focus=a.focus)'),
         (axes, '        if ages:', '''        if ages and re.search(r'大人|成人|社会人|シニア|[2-9]0代', focus):
-            Q('class_age', 87, [f'{region}で大人になってから{kind}に通う場合、年齢の条件はありますか？'], evidence(ages))
+            Q('class_age', 87, [f'{region}の「{next(iter(ages))}」は成人だけのクラスですか？'], evidence(ages))
         elif ages:'''),
     ])
+    # Upgrade a dedicated kit installed with the previous version too.
+    previous = "{region}で大人になってから{kind}に通う場合、年齢の条件はありますか？"
+    if previous in axes.read_text():
+        changes.insert(0, (axes, previous, "{region}の「{next(iter(ages))}」は成人だけのクラスですか？"))
     # Compatibility with kits that reference the map placeholder without defining it.
     places = rank.with_name("places_fetch.py")
     if not re.search(r"^KEY_MARK\s*=", places.read_text(), re.M):
