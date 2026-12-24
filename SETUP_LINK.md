@@ -1,11 +1,13 @@
 # ichigyo 自動投稿：リンクから始まったクラウドの Claude への指示書
 
-版: 2026-12-23 v7.50（この行が無い古いファイルは使わない）
+版: 2026-12-24 v7.51（この行が無い古いファイルは使わない）
 
 あなた（Claude）は claude.ai/code のセッションの中にいる。お客さんは、購入時に渡されたリンクを押して Enter を押しただけ。
 最初の文に **合言葉** が入っている（2回目からは環境の設定 `ICHIGYO_PASS` に入っている）。公開リポジトリ `nihongo1000/ichigyo-start` には、この指示書・鍵のかかった部品 `ichigyo_set.enc`・記録の道具 `ichigyo_state.py`・Cocoon 用の置きかえの道具 `cocoon_convert.py` などがある。
 **このリポジトリが画面につながっていないことがある**（リンクの指定が効かず、お客さんの別のリポジトリだけがつながっている、など）。そのときもお客さんに何も聞かず、R章の0が公開リポジトリから直接取るので、そのまま進める。お客さんの別のリポジトリ（ichigyo-start 以外）は、読まない・変えない・使わない。
 お客さんのパソコンは使わない（ただ1つの例外：お客さんが「Chromeの検索を使って」と頼んだブログで、Chrome がつながっている回に、Google の検索結果のページを1つ読むこと。10-1）。お客さんにファイルを扱わせない。**お客さん用の GitHub の置き場所は作らない（頼まない）。** 記録はお客さんの WordPress の非公開ページ1枚にしまう（`ichigyo_state.py`）。
+
+**Claude の「プロジェクト」（ベータ）の中で、プロジェクトの指示に `SETUP_PROJECT.md` とあるときは、先に `SETUP_PROJECT.md` を読む**（この指示書とちがう所だけが書いてある。v7.51）。
 
 ## 0. いちばん大事な決まり（どの手順より優先）
 - **このセッションでは、最初から最後まで日本語だけを使う。** お客さんへの返事・作業中のひとりごと・途中経過・定期実行の報告のどれも、英語にしない（英語が1文でも出たら、次の文から日本語に戻す）。
@@ -54,7 +56,7 @@ R章の手順を、合言葉を最初の文から取って実行する（`ICHIGY
 ## R. 毎回の準備（1章・7章・定期実行のすべての最初）
 ```bash
 # 0. 最新の手順書と部品を、公開リポジトリから直接 /tmp/kit に取る（画面につながっているリポジトリは使わない・動かさない）
-R=/tmp/kit && rm -rf $R /tmp/kitrepo && mkdir -p $R; F='SETUP_LINK.md SETUP_SC.md SETUP_MAP.md ichigyo_state.py ichigyo_set.enc sc_login.py sc_client.enc cocoon_convert.py'; if git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /tmp/kitrepo && (cd /tmp/kitrepo && cp $F $R/); then echo KIT_LATEST; else L=$(dirname "$(ls /home/user/ichigyo-start/ichigyo_set.enc /home/user/*/ichigyo_set.enc 2>/dev/null | head -1)"); (cd "$L" && cp $F $R/) && echo KIT_NOT_UPDATED; fi; ls $R
+R=/tmp/kit && rm -rf $R /tmp/kitrepo && mkdir -p $R; F='SETUP_LINK.md SETUP_PROJECT.md SETUP_SC.md SETUP_MAP.md ichigyo_state.py ichigyo_set.enc sc_login.py sc_client.enc cocoon_convert.py'; if git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /tmp/kitrepo && (cd /tmp/kitrepo && cp $F $R/); then echo KIT_LATEST; else L=$(dirname "$(ls /home/user/ichigyo-start/ichigyo_set.enc /home/user/*/ichigyo_set.enc 2>/dev/null | head -1)"); (cd "$L" && cp $F $R/) && echo KIT_NOT_UPDATED; fi; ls $R
 PY=$(command -v /usr/local/bin/python3.13 || command -v python3.13 || command -v python3); $PY -m pip install -q google-auth requests pillow google-generativeai pypdf
 rm -rf /tmp/set && mkdir -p /tmp/set
 # 1. 合言葉：2回目からは環境の ICHIGYO_PASS。環境に無いとき（初回など）、または下の openssl が環境の値で失敗したとき（欄に見本や別の文字が入っている）は export ICHIGYO_PASS='<最初の文の合言葉>'（表示しない）でもう一度。それで開けたら、7章の update_environment で環境の欄もその値に直す（お客さんは許可のボタンだけ）

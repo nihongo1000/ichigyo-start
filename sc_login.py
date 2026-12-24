@@ -21,6 +21,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+# プロジェクト（ベータ）版：合言葉は環境の設定ではなく ~/.ichigyo_pass に置く（SETUP_PROJECT.md P1）。環境に無いときだけ読む
+_PF = Path.home() / '.ichigyo_pass'
+if not os.environ.get('ICHIGYO_PASS', '').strip() and _PF.is_file():
+    os.environ['ICHIGYO_PASS'] = _PF.read_text(encoding='utf-8').strip()
+
 HERE = Path(__file__).resolve().parent
 REDIRECT = 'https://ichigyo.com/sc/'
 SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
@@ -122,6 +127,9 @@ NEW2 = OLD2 + '''
 
 def _sc_saved():
     """sc_login.py save でしまった鍵を、環境の GSC_SA_JSON・GSC_SITE の代わりに入れる（中身は表示しない）"""
+    _pf = os.path.expanduser('~/.ichigyo_pass')
+    if not os.environ.get('ICHIGYO_PASS', '').strip() and os.path.isfile(_pf):
+        os.environ['ICHIGYO_PASS'] = open(_pf, encoding='utf-8').read().strip()
     if os.environ.get('GSC_SA_JSON') or os.environ.get('GSC_SA_KEY') or not os.environ.get('ICHIGYO_PASS'):
         return
     f = KIT / 'gsc_login.txt'

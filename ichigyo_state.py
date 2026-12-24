@@ -12,6 +12,11 @@
 """
 import base64, hashlib, io, json, os, re, sys, tarfile, urllib.error, urllib.parse, urllib.request
 
+# プロジェクト（ベータ）版：合言葉は環境の設定ではなく ~/.ichigyo_pass に置く（SETUP_PROJECT.md P1）。環境に無いときだけ読む
+_pf = os.path.expanduser('~/.ichigyo_pass')
+if not os.environ.get('ICHIGYO_PASS', '').strip() and os.path.isfile(_pf):
+    os.environ['ICHIGYO_PASS'] = open(_pf, encoding='utf-8').read().strip()
+
 SLUG = "ichigyo-state"
 TITLE = "ichigyo の記録（消さないでください・非公開）"
 HEAD = "ICHIGYO_STATE_V1"
