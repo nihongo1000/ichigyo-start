@@ -78,6 +78,8 @@ def layout(body, expected=None):
 
 def before_write(wp, path, data):
     """本文なしの公開操作も、保存済み本文と公開記事一覧を取得して検査する。"""
+    from gpt_replacement import before as check_replacement
+    check_replacement(wp, path, data)
     if 'content' not in data and data.get('status') not in ('publish', 'future'):
         return
     current = {}

@@ -178,7 +178,9 @@ def main():
     from kw_type import configured_type
     topic = sys.argv[sys.argv.index('--keyword')+1] if '--keyword' in sys.argv else ''
     install(ichigyo_cloud_run, ichigyo_ai, configured_type, read_settings(), topic, read_balloon_settings())
-    ichigyo_cloud_run.main()
+    from gpt_replacement import generation
+    with generation(sys.argv):
+        ichigyo_cloud_run.main()
 
 
 if __name__ == '__main__':
