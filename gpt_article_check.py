@@ -203,8 +203,8 @@ def main():
     elif any(value is not None for value in (args.official_capture_id, args.official_capture_review, args.capture_unavailable)):
         p.error('公式キャプチャの指定は口コミ・評判の記事で使ってください。')
     require_balloons(body)
-    from gpt_prose import require_prose
-    require_prose(body)
+    from gpt_prose import check_both
+    style = check_both(args.article, scripts, expected=original, header_end=header.end())
     article = Article(body)
     size = len(re.sub(r'\s', '', ''.join(article.text)))
     if size < MIN_ARTICLE_CHARS:
@@ -266,9 +266,6 @@ def main():
     research = run_check(scripts, 'research_check.py', args.research_log, directory=directory)
     if not research.rstrip().endswith('RESEARCH_OK'):
         raise SystemExit('調査ログを確認してください。')
-    style = run_check(scripts, 'style_check.py', args.article, '--gpt-prose', directory=directory)
-    if not re.search(r'^結果: FAIL 0件\b', style, re.M):
-        raise SystemExit('文体検査のFAILを修正してください。')
     content = run_check(scripts, 'content_check.py', args.article, '--type', args.article_type,
                         '--keyword', args.keyword, directory=directory)
     machine = run_check(scripts, 'score_article.py', args.article, '--keyword', args.keyword,

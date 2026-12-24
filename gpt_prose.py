@@ -312,11 +312,48 @@ def require_prose(content):
     return report
 
 
+def check_both(article, scripts, facts=None, tone="polite", expected=None, header_end=0):
+    """Report both gates for the same input, even when one fails."""
+    import subprocess
+    import sys
+    article = Path(article).resolve()
+    source = article.read_text(encoding="utf-8")
+    if expected is not None and source != expected:
+        raise SystemExit("CHECK_INPUT_CHANGED")
+    check_regional_review(source)
+    report = analyze(source[header_end:], tone)
+    print(report.render(), flush=True)
+    cmd = [sys.executable, str(Path(scripts).resolve() / "style_check.py"),
+           str(article), "--gpt-prose"]
+    if facts is not None:
+        facts = Path(facts).resolve()
+        if not facts.is_file():
+            raise SystemExit("CHECK_FACTS_MISSING")
+        cmd.extend(["--facts", str(facts)])
+    result = subprocess.run(cmd, cwd=article.parent, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True)
+    print(result.stdout, end="")
+    if article.read_text(encoding="utf-8") != source:
+        raise SystemExit("CHECK_INPUT_CHANGED")
+    if (not report.passed or result.returncode or
+            re.findall(r"^結果: FAIL (\d+)件", result.stdout, re.M) != ["0"]):
+        raise SystemExit("PROSE_STYLE_NG")
+    print("PROSE_STYLE_OK")
+    return result.stdout
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('article', type=Path)
     parser.add_argument('--tone', choices=('polite', 'plain'), default='polite')
+    parser.add_argument("--scripts", type=Path, help="配布キットのscripts。文体検査も同時に実施")
+    parser.add_argument("--facts", type=Path)
     args = parser.parse_args()
+    if args.scripts:
+        check_both(args.article, args.scripts, args.facts, args.tone)
+        return 0
+    if args.facts:
+        parser.error("--facts requires --scripts")
     source = args.article.read_text(encoding='utf-8')
     check_regional_review(source)
     report = analyze(source, args.tone)
