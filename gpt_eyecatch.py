@@ -36,7 +36,7 @@ def read_settings():
             or not isinstance(rules.get('exceptions', []), list)):
         raise ValueError('ブログの画像指示が不正です。')
     for exception in rules.get('exceptions', []):
-        if (not isinstance(exception, dict) or not isinstance(exception.get('terms'), list)
+        if (not isinstance(exception, dict) or exception.get('body_illustrations', 'anime') not in ('anime', 'watercolor') or not isinstance(exception.get('terms'), list)
                 or not exception['terms'] or not all(isinstance(t, str) and t.strip() for t in exception['terms'])
                 or not isinstance(exception.get('instructions'), str) or not exception['instructions'].strip()):
             raise ValueError('ブログの画像指示の例外が不正です。')
@@ -49,6 +49,8 @@ def visual_rules(settings, topic):
     for exception in rules.get('exceptions', []):
         if any(term.casefold() in topic.casefold() for term in exception['terms']):
             instructions = exception['instructions']
+            if exception.get('body_illustrations') == 'watercolor':
+                instructions = '【本文図解の画風優先指定】透明水彩画。写真は写真のまま。\n' + instructions
             break
     return '\n'.join(filter(None, (instructions, rules.get('always', ''))))
 
@@ -56,6 +58,8 @@ def visual_rules(settings, topic):
 def with_visual_rules(prompt, rules):
     if not rules:
         return prompt
+    if rules.startswith('【本文図解の画風優先指定】'):
+        prompt = prompt.replace('アニメ風', '透明水彩画風').replace('アニメ調', '透明水彩画調')
     return prompt + '\n\n【描写の設定】服装・小道具・髪型・背景の指定を以下に合わせる。写真か図解かの指定は元の指示どおり。\n' + rules
 
 
