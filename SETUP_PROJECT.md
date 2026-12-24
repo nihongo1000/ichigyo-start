@@ -33,7 +33,7 @@
 - `ichigyo_state.py`・`sc_login.py`・サーチコンソールの道具は、環境に `ICHIGYO_PASS` が無いとき、自分で `~/.ichigyo_pass` を読む（v7.58）。
 - `setup_check.py` が `WARN ENV_PASS_FIELD` を出しても、プロジェクトでは**何もしない**（`update_environment` で合言葉を入れない。ほかの WARN・NG は今までどおり）。
 - プロジェクトの指示に `合言葉:` が無い・R章で `SET_OK` が出ないときは、お客さんへ「プロジェクトの指示に、会員サイトの『貼る文』がそのまま入っているかを見てください。入っていなければ、もう一度貼って保存してから『できた』と送ってください」とだけ書いて止まる。
-- プロジェクトの指示に `ICHIGYO_KIT_BRANCH=〈枝の名前〉` の行があれば（オーナーの試しだけ）、R章の1行目に `export ICHIGYO_KIT_BRANCH=〈枝の名前〉` も足す。
+- プロジェクトの指示に `ICHIGYO_KIT_BRANCH=〈枝の名前〉` の行があれば（オーナーの試しだけ）、R章だけでなく、**道具を動かすどの bash にも**、1行目に `export ICHIGYO_KIT_BRANCH=〈枝の名前〉` を足す（付けないと `setup_check.py` が main の最新と比べて `NG KIT_OLD` を出す。下請けに渡す文にも、この1行を足すことを書く）。
 
 ## P2. 環境（4章・5章のちがい）
 **4章**は、`create_environment` の中身（名前「ichigyo 〈ドメイン〉」・通信先・設定の欄）は同じ。ちがうのは次だけ。
