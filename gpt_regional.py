@@ -13,8 +13,30 @@ HEADINGS = re.compile(r'<h([23])\b[^>]*>(.*?)</h\1>', re.S | re.I)
 
 
 def is_local(body):
-    return bool(MAP.search(body) or re.search(r'(?:/|src=")shot_|ichigyo-official-shot', body)
-                or any(table_headers(t[0]) == ['', '詳細'] for t in TABLE.finditer(body)))
+    # The single-service REVIEW and regional layouts share review_shot's CSS class.
+    if (MAP.search(body) or re.search(r'(?:/|src=")(?:shot_|rank_cap_)', body)
+            or any(table_headers(t[0]) == ['', '詳細'] for t in TABLE.finditer(body))):
+        return True
+    if 'ichigyo-official-shot' not in body:
+        return False
+    record = os.getenv('ICHIGYO_REVIEW_CAPTURE_RECORD')
+    facts = os.getenv('ICHIGYO_REVIEW_FACTS')
+    if not record or not facts or any(RANK.match(plain(h[2])) for h in HEADINGS.finditer(body)):
+        return True
+    from gpt_capture_tables import require_review_capture, require_review_capture_record
+    captures = list(regional_images(body))
+    if len(captures) != 1:
+        return True
+    meta = json.loads(Path(record).read_text(encoding='utf-8'))
+    identifier = meta['media_id']
+    if type(identifier) is not int or identifier <= 0:
+        return True
+    require_review_capture_record(Path(record), identifier, Path(facts).read_text(encoding='utf-8'))
+    block = require_review_capture(body, identifier, require_h3=True)
+    src = SRC.search(block)
+    return not ('ichigyo-official-shot' in block and src and src[2] == meta.get('url')
+                and '料金や内容は変更されることがあるため、申し込み前に公式サイトをご確認ください。' in plain(body)
+                and 'href="' + meta['official_home'] + '"' in body)
 
 
 def school_parts(body, rendered=False):
