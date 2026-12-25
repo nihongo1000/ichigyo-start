@@ -1,5 +1,6 @@
-"""Same-ID generation only. Leave the distribution's new-post check intact."""
+"""Same-ID generation only. Scope duplicate checks without changing the distribution."""
 from contextlib import contextmanager
+from gpt_duplicate import filter_hits
 import json
 import os
 from pathlib import Path
@@ -43,7 +44,14 @@ def others(rows, info):
             print('DUP_SELF_EXCLUDED', info['id'])
         else:
             result.append(row)
-    return result
+    if not result:
+        return []
+    from wp_post import WP
+    post = WP().req('GET', '/posts/' + str(info['id']), query={
+        'context':'edit', '_fields':'id,status,title,modified_gmt'})
+    require(post['id'] == info['id'] and post['status'] == 'publish'
+            and post['modified_gmt'] == info['modified'])
+    return filter_hits(result, info['site'], info['keyword'], post.get('title', {}).get('raw', ''))
 
 
 @contextmanager
@@ -51,7 +59,19 @@ def generation(args):
     if '--replace-id' not in args:
         if os.getenv('ICHIGYO_INTENT_DIR'):
             require(not marker().exists())
-        yield
+        if not os.getenv('ICHIGYO_STATE_DIR') or '--keyword' not in args:
+            yield
+            return
+        import dup_guard
+        original = dup_guard.find_existing
+        def scoped(site, user, password, word, *a, **k):
+            rows = original(site, user, password, word, *a, **k)
+            return filter_hits(rows, site.rstrip('/'), word)
+        dup_guard.find_existing = scoped
+        try:
+            yield
+        finally:
+            dup_guard.find_existing = original
         return
     require(args.count('--replace-id') == args.count('--keyword') == 1)
     index = args.index('--replace-id')
