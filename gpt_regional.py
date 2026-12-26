@@ -98,6 +98,46 @@ def layout(body, expected=None):
     return len(parts)
 
 
+def guard_body(path, data, current):
+    """本文の関所と外部リンクの関所（配布版 v7.60・v7.57 と同じ道具。オーナーの指摘 2026-12-27
+    「大きな変更をかってにAIがやるのであれば、いつの間にかスパムやウイルスサイトをばらまくことになる」）。
+    GPT版のブログへの書き込みは全部ここを通るので、ここで止める。スイッチでは外せない。
+    - 新しく入ったスクリプト・知らない埋め込み枠・フォーム・on〜=・javascript: などがあれば書かない
+    - 公開中の記事で、吹き出し・箇条書き・表・画像が元より減る書き込みはしない
+    - 新しく入った外部リンクは link_guard が確かめ、だめなリンクは文字だけ残して外す（本文を書くとき）。
+      本文なしの公開では外せないので、だめなリンクが残っていれば公開しない"""
+    import body_guard
+    import link_guard
+    from places_fetch import mask_key
+    previous = current['content']['raw'] if current else ''
+    body = data.get('content', previous)
+    old, new = mask_key(previous), mask_key(body)
+    bad = body_guard.danger(new, old if 'content' in data else '')
+    if bad:
+        raise SystemExit('BODY_GUARD NG 本文に危ない物があります（スクリプト・埋め込み枠・フォームなど）: ' + ' ／ '.join(bad[:3]))
+    if 'content' in data:
+        if current.get('status') == 'publish' and previous != body:
+            lost = body_guard.lost(old, new)
+            if lost:
+                raise SystemExit('BODY_GUARD NG 公開中の記事から減った物があります（' + ' ／ '.join(lost)
+                                 + '）。消さずに、会話の中身や言い回しを変えて直す。記事は1字も変えていません')
+            print('ELEMENTS ' + body_guard.line(old, new) + '（報告にこの1行をそのまま書く）')
+            try:
+                body_guard.log(current.get('id', ''), current.get('link', ''), old, new)
+            except OSError:
+                pass
+        cleaned, _ = link_guard.clean(body, previous, (), pid=str(current.get('id') or ''),
+                                      title=(current.get('title') or {}).get('raw', '') if current else '')
+        data['content'] = cleaned
+        return
+    left = [w for _h, w, _f, _t, _s in link_guard.review(previous, '', (), need_source=False,
+                                                          src_map=link_guard.posted_map(current.get('id')))
+            if w]
+    if left:
+        raise SystemExit(f'LINK_GUARD NG 公開する下書きに、確かめられない外部リンクが {len(left)}本 あります（{left[0]}）。'
+                         '下書きを直してから公開する')
+
+
 def before_write(wp, path, data):
     """本文なしの公開操作も、保存済み本文と公開記事一覧を取得して検査する。"""
     from gpt_replacement import before as check_replacement
@@ -106,7 +146,8 @@ def before_write(wp, path, data):
         return
     current = {}
     if path.rstrip('/') != '/posts':
-        current = wp.req('GET', path, query={'context': 'edit', '_fields':'id,status,categories,content,title'})
+        current = wp.req('GET', path, query={'context': 'edit', '_fields':'id,status,categories,content,title,link'})
+    guard_body(path, data, current)
     previous = current['content']['raw'] if current else ''
     body = data.get('content', previous)
     from gpt_similarity import check
