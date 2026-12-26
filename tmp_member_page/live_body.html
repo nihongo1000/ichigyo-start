@@ -1,0 +1,103 @@
+<p>ICHIGYO の自動投稿は、Claude の「プロジェクト」の中でも設定できます。</p>
+<p>プロジェクトに決まった文を1回貼って、「ICHIGYOを始めて」と送るだけ。あとは Claude が順番に案内してくれます。</p>
+<p>途中で「環境」や「環境変数」のように、はじめて見る画面が出てくるんですよね。ここで止まる人が多いので、押す場所を画面ごとに番号で並べました。</p>
+<p style="font-weight:bold;background:linear-gradient(transparent 60%,#fff176 60%)">迷ったら、このページの画像と同じ場所を押せば大丈夫です。</p>
+<div style="border:2px solid #e57373;background:#fdecec;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="color:#c62828;font-weight:bold;margin:4px 0">⚠ 注意</p><ul><li>WordPress のパスワードと Muse のキーは、<b>チャットに貼らないでください</b></li><li>貼る場所は、プロジェクトの設定の「環境変数」の欄だけです</li><li>1つのプロジェクトで動かすブログは1つだけです</li></ul></div>
+<div style="border:2px solid #90a4ae;background:#f4f7f9;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="font-weight:bold;margin:4px 0">✎ メモ：この設定で使う3つの画面</p><ul><li><b>プロジェクトの画面</b>：左の一覧から開く画面。「ICHIGYOを始めて」を送る所です</li><li><b>スレッド</b>：プロジェクトの画面の右側に開く欄。質問・許可・「できた」は、ここでやりとりします</li><li><b>プロジェクトの設定</b>：右上の歯車から開く画面。指示を貼る所と、鍵を貼る所があります</li></ul></div>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">始める前に用意するもの</h2>
+<p>必要なのは、Claude の有料プラン・WordPress のブログ・Meta のアカウントとカードの3つです。</p>
+<ul><li>Claude の有料プラン（左のメニューに「プロジェクト」が出ていること）</li><li>WordPress のブログ（管理画面にログインできること）</li><li>Meta のアカウント（Facebook・Instagram と同じもの）と、画像代を払うカード</li></ul>
+<p>開始リンクの形とちがって、GitHub のアカウントは要りません。</p>
+<div style="border:2px solid #90a4ae;background:#f4f7f9;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="font-weight:bold;margin:4px 0">✎ メモ</p><ul><li>画像代は1枚およそ1.5円です。1記事あたりの金額は、試しの記事ができたあとに Claude がお知らせします。</li><li>あなたが押す作業のあとは、Claude がブログを読んだり試しの記事を作ったりします。ここは時間がかかりますけど、待っているだけで大丈夫。</li></ul></div>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">1. プロジェクトを作る</h2>
+<p>左のメニューの『プロジェクト』を押して、新しいプロジェクトを作ります。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p01.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>左のメニューの『プロジェクト』を押す</li><li>新しいプロジェクトを作る</li><li>名前を入れる（例：「ICHIGYO ブログの名前」）</li></ol>
+<p>リポジトリやファイルは、何もつながなくて大丈夫です。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">2. 「プロジェクトの指示」に、決まった文を貼る</h2>
+<p>プロジェクトの右上の歯車を押して『一般』を開き、『プロジェクトの指示』の欄に、下の文をそのまま貼ります。</p>
+<div style="border:2px solid #2e7d32;border-radius:8px;background:#f1f8e9;padding:8px 16px"><p style="font-weight:bold;margin:4px 0">貼る文（全部コピーしてください）</p><pre style="white-space:pre-wrap;background:#fff;border:1px solid #ccc;padding:12px;font-size:13px;line-height:1.7">このプロジェクトは、WordPress 自動投稿ツール ICHIGYO（いちぎょう）の担当です。
+GitHub の公開リポジトリ nihongo1000/ichigyo-start の SETUP_PROJECT.md を読み、そのとおりに進めてください（無ければ git clone https://github.com/nihongo1000/ichigyo-start.git /home/user/ichigyo-start で取り、ほかのリポジトリには触れないでください）。
+設定・記事作り・リライトなどの作業は、スレッドを作って任せてください。
+お客さんへの文も途中経過も、すべて日本語で書いてください。
+合言葉: 〈ここにオーナーが合言葉を入れる〉</pre></div>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p02.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<div style="border:2px solid #e57373;background:#fdecec;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="color:#c62828;font-weight:bold;margin:4px 0">⚠ ここがいちばん間違えやすい所です</p><ul><li>貼るのは、チャットの入力欄ではなく、設定の中の『プロジェクトの指示』の欄です</li><li>最後の行の「合言葉:」も消さずに貼ってください</li></ul></div>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p02x.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">3. 「ICHIGYOを始めて」と送る</h2>
+<p>プロジェクトの画面に戻って、入力欄に「ICHIGYOを始めて」と入れて送ります。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p03.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p>すると、右側に「スレッド」が開いて、そこで設定が始まります。これからの質問や許可は、このスレッドに届きます。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">4. スレッドで5つの質問に答える</h2>
+<p>スレッドに5つの質問が届くので、分かるところだけ答えて送ります。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p04.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>ブログのアドレス（例：https://example.com/）</li><li>ブログの管理画面にログインするときの名前（ユーザー名）</li><li>ブログで書きたいテーマ（決まっていなければ「おまかせ」）</li><li>あなたのこと（書きたくなければ空でOK）</li><li>このブログで使っている、ほかの自動投稿ツールの名前（無ければ空でOK）</li></ol>
+<p>答えは、スレッドの下の入力欄に書いて送ります。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">5. 「環境を作成」を押す</h2>
+<p>質問に答えると「新しい環境を作成しますか？」という枠が出るので、黒い『環境を作成』を押します。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p05.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p>中の英数字は読まなくて大丈夫。ブログごとの作業場所を作るための確認なんです。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">6. 作った環境をプロジェクトで選ぶ</h2>
+<p>スレッドに「プロジェクトの設定」のリンクが届くので、押して『環境』を開き、作った環境を選びます。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p06.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>スレッドのリンク『プロジェクトの設定』を押す（または右上の歯車 →『環境』）</li><li>右の『クラウド環境を選択』を押す</li><li>一覧から『ichigyo ブログのアドレス』を選ぶ</li><li>スレッドに「できた」と送る</li></ol>
+<div style="border:2px solid #e57373;background:#fdecec;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="color:#c62828;font-weight:bold;margin:4px 0">⚠ 注意</p><ul><li>一覧のいちばん下の『クラウド環境を追加』は押さないでください。別の環境ができてしまいます。</li></ul></div>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p07.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p>選べると、名前の右に『編集』が出ます。あとで鍵を貼るときは、この『編集』から開きます。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">7. WordPress のアプリケーションパスワードを作る</h2>
+<p>ICHIGYO が記事を下書きに入れるために、WordPress の『アプリケーションパスワード』を1つ作ってコピーします。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p08.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>スレッドのリンクから、ブログの管理画面の『プロフィール』を開く（『ユーザー』→『プロフィール』）</li><li>いちばん下のほうの名前の欄に ichigyo と入れる</li><li>『新しいアプリケーションパスワードを追加』を押す</li><li>出てきたパスワードの横の『コピー』を押す</li></ol>
+<div style="border:2px solid #90a4ae;background:#f4f7f9;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="font-weight:bold;margin:4px 0">✎ メモ</p><ul><li>ログインのときのパスワードとは別の物です。</li><li>コピーしたら、貼り終わるまでほかの物はコピーしないでください。</li></ul></div>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">8. パスワードを「環境変数」に貼って保存する</h2>
+<p>プロジェクトの設定の『環境』→『編集』→『環境変数』を開き、『WP_APP_PASSWORD=』の右に貼ります。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p09.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p10.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>右上の歯車 →『環境』→ 名前の右の『編集』</li><li>いちばん下の『環境変数』を押す</li><li>『WP_APP_PASSWORD=』の右の見本の文字を、マウスでなぞって全部選ぶ</li><li>右クリック →『貼り付け』</li><li>右下の『完了』を押す</li><li>前の画面に戻るので、右下の黒い『変更を保存』を押す</li></ol>
+<div style="border:2px solid #e57373;background:#fdecec;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="color:#c62828;font-weight:bold;margin:4px 0">⚠ 注意</p><ul><li>『完了』だけでは保存されません。最後に『変更を保存』まで押してください</li><li>= の前後に空白を入れない</li><li>ほかの行は消さない</li></ul></div>
+<p>保存したら設定の画面を閉じて、スレッドに「できた」と送ります。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">9. Muse の画像キーを作って貼る</h2>
+<p>記事の画像を作るために、Meta の開発者サイトで Muse の API キーを作り、同じ環境変数の欄に貼ります。画面は英語なので、Chrome なら右クリック →『日本語に翻訳』で読みやすくなります。</p>
+<h3 style="font-size:16px;border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:28px">先にカードを登録する</h3>
+<p>カードを登録していないと、キーが作れません。先に支払いの画面でカードを登録します。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p11.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>スレッドに届いた Meta の支払いのリンクを開く（dev.meta.ai の Billing）</li><li>『Pay as you go』の『Payment methods』でカードを登録する</li></ol>
+<div style="border:2px solid #e57373;background:#fdecec;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="color:#c62828;font-weight:bold;margin:4px 0">⚠ 注意</p><ul><li>『Muse Code』や『View plans』（月額のプラン）は押さないでください。箱が出たら『Not now』で閉じます</li><li>カード番号の入力と保存は、ご自身で</li></ul></div>
+<h3 style="font-size:16px;border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:28px">キーを作ってコピーする</h3>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p12.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p13.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>左の『API keys』を押す</li><li>右上の『Create API key』を押す</li><li>出てきた画面の『Copy API key』を押す</li></ol>
+<p>キーの文字は一度しか出ません。コピーしたら、すぐに貼りに行きます。</p>
+<h3 style="font-size:16px;border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:28px">環境変数に貼る</h3>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p14.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>さっきと同じ『環境』→『編集』→『環境変数』を開く</li><li>『MUSE_API_KEY=』の右に貼る</li><li>『完了』→『変更を保存』</li><li>スレッドに「できた」と送る</li></ol>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">10. 確認の枠が出たら、内容を読んで押す</h2>
+<p>この先、スレッドに確認の枠がいくつか出ます。よく出るのは次の2つです。</p>
+<h3 style="font-size:16px;border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:28px">「環境を更新」の確認</h3>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p16.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p>記事に書く料金や特徴を公式サイトで確かめるために、接続先を広げる確認です。押すと、書ける事実が増えます。</p>
+<h3 style="font-size:16px;border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:28px">別の自動投稿が見つかったとき</h3>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p17.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<p>ブログで別の自動投稿ツールが動いていると、どうするかを聞かれます。同じブログに2つの自動投稿が動くと記事が重なるので、内容を読んで選んでください。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">11. エックスサーバーは REST API の制限だけをオフにする</h2>
+<p>エックスサーバーのブログは、最初から海外からのつながりを止めているので、『REST API』の制限だけをオフにします。</p>
+<p>Claude の作業場所は海外にあるので、このままだとブログに入れないんですよ。Claude から「つながらない」と言われたときだけ、この設定をしてください。</p>
+<p style="text-align:center"><img src="/official/myfiles/images/pj_p15.jpg" alt="" style="max-width:100%;height:auto;border:1px solid #ddd"></p>
+<ol style="background:#f1f8e9;border:2px solid #2e7d32;border-radius:8px;padding:12px 12px 12px 40px"><li>サーバーパネルの『WordPress』→『WordPressセキュリティ設定』</li><li>上のタブの『国外アクセス制限』を押す</li><li>『REST API アクセス制限』の行だけ『OFFにする』を選ぶ</li><li>右下の『設定する』を押す</li></ol>
+<p>ダッシュボードなど、ほかの行は ON のまま。ほかのサーバーのときは、Claude が画面を見ながら案内します。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">12. あとは自動で仕上げまで進む</h2>
+<p>鍵を貼り終えると、続きは新しいスレッドで自動で始まります。開始リンクの形のように、続きのリンクを押す必要はありません。</p>
+<p>ここから先は、つながりの確認と試しの記事づくり。最後に、新しい記事を週に何回作るかを聞かれます。分からなければ「おまかせ」で大丈夫ですよ。</p>
+<div style="border:2px solid #90a4ae;background:#f4f7f9;border-radius:6px;padding:8px 16px;margin:16px 0"><p style="font-weight:bold;margin:4px 0">✎ メモ</p><ul><li>予約の時間になるたびに、プロジェクトに新しいスレッドができて、そこで1本ずつ記事を作ります</li><li>報告もそのスレッドに届きます。プロジェクトの画面の一覧から開けます</li></ul></div>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">よくある質問</h2>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. 記事は勝手に公開されますか？</p><p>公開はされません。記事は下書きに入るので、管理画面の『投稿』→『下書き』で読んで、良ければご自身で『公開』を押してください。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. 「今すぐ1本書いて」と頼めますか？</p><p>頼めます。プロジェクトの画面で送ると、スレッドができて1本作ります。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. 開始リンクで設定したブログがあります。プロジェクトでも設定したほうがいいですか？</p><p>そのままで大丈夫です。同じブログを両方で設定すると、記事が2本ずつ作られてしまうので、どちらか1つにしてください。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. ブログを増やしたいときは？</p><p>ブログごとに新しいプロジェクトを作って、このページの1から同じように進めてください。文章を作る使用量は、すべてのブログで分け合います。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. 「週間使用量の上限に近づいています」と出ました</p><p>Claude の使用量の知らせです。上限まで来ると、予約の時間になっても記事が作られないことがあります。表示の日時になると元に戻ります。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. ブログの固定ページに「ichigyo の記録」というページができました</p><p>設定と記録の保管用の非公開ページです。消さないでください。</p>
+<p style="font-weight:bold;color:#2e7d32;margin-top:20px">Q. サーチコンソールともつなげますか？</p><p>プロジェクト版でのつなぎ方は、いま確かめている所です。確かめ終わったら、このページに足します。</p>
+<h2 style="background:#2e7d32;color:#fff;font-size:18px;padding:10px 16px;border-radius:4px;margin-top:40px">まとめ</h2>
+<p>プロジェクト版の設定は、決まった文を『プロジェクトの指示』に貼って「ICHIGYOを始めて」と送り、パスワードと Muse のキーを環境変数に貼れば、あとは自動で進みます。</p>
+<p>自分で押すのは、許可のボタンと、環境を選ぶところと、2つの鍵を貼って保存するところだけです。</p>
+<p style="font-weight:bold;background:linear-gradient(transparent 60%,#fff176 60%)">いちばん迷いやすいのは、「指示の欄」と「環境変数」の2か所。ここだけ、このページの画像を横に開いたまま進めてみてください。</p>
