@@ -116,6 +116,9 @@ def before(wp, path, data):
     require(path.rstrip('/') == '/posts/' + str(info['id']))
     require(data.get('status', 'publish') == 'publish')
     require(target(wp, info['id'], info['keyword']) == info)
+    if (marker().with_name('gpt17-required').exists() or marker().with_name('gpt17.json').exists()):
+        from gpt_17 import before as check17
+        check17(info, marker().parent, data)
     import dup_guard
     require(dup_guard.enabled())
     rows = dup_guard.find_existing(info['site'], os.environ['WP_USER'],

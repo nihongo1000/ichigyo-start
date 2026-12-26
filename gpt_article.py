@@ -179,6 +179,9 @@ def main():
     topic = sys.argv[sys.argv.index('--keyword')+1] if '--keyword' in sys.argv else ''
     install(ichigyo_cloud_run, ichigyo_ai, configured_type, read_settings(), topic, read_balloon_settings())
     from gpt_replacement import generation
+    if '--replace-id' in sys.argv and read_settings().get('featured') == PHOTO_TITLE:
+        from gpt_replacement import marker
+        marker().with_name('gpt17-required').touch()
     with generation(sys.argv):
         ichigyo_cloud_run.main()
 
