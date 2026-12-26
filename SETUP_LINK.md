@@ -7,6 +7,8 @@
 **このリポジトリが画面につながっていないことがある**（リンクの指定が効かず、お客さんの別のリポジトリだけがつながっている、など）。そのときもお客さんに何も聞かず、R章の0が公開リポジトリから直接取るので、そのまま進める。お客さんの別のリポジトリ（ichigyo-start 以外）は、読まない・変えない・使わない。
 お客さんのパソコンは使わない（ただ1つの例外：お客さんが「Chromeの検索を使って」と頼んだブログで、Chrome がつながっている回に、Google の検索結果のページを1つ読むこと。10-1）。お客さんにファイルを扱わせない。**お客さん用の GitHub の置き場所は作らない（頼まない）。** 記録はお客さんの WordPress の非公開ページ1枚にしまう（`ichigyo_state.py`）。
 
+**Claude の「プロジェクト」（ベータ）の中で、プロジェクトの指示に `SETUP_PROJECT.md` とあるときは、先に `SETUP_PROJECT.md` を読む**（この指示書とちがう所だけが書いてある。v7.58）。
+
 ## 0. いちばん大事な決まり（どの手順より優先）
 - **このセッションでは、最初から最後まで日本語だけを使う。** お客さんへの返事・作業中のひとりごと・途中経過・定期実行の報告のどれも、英語にしない（英語が1文でも出たら、次の文から日本語に戻す）。
   - 道具を使う前後に画面へ出す一言も、お客さんに見えている。必ず「〜します。」の短い日本語にする。例：英語の「The latest version differs; let me read …」→「新しい手順書を読みます。」、英語の「Now run the R section.」→「準備の手順を動かします。」。章の名前や英語の専門用語も出さない。
@@ -54,7 +56,7 @@ R章の手順を、合言葉を最初の文から取って実行する（`ICHIGY
 ## R. 毎回の準備（1章・7章・定期実行のすべての最初）
 ```bash
 # 0. 最新の手順書と部品を、公開リポジトリから直接 /tmp/kit に取る（画面につながっているリポジトリは使わない・動かさない）
-R=/tmp/kit && rm -rf $R /tmp/kitrepo && mkdir -p $R; F='SETUP_LINK.md SETUP_SC.md SETUP_MAP.md ichigyo_state.py ichigyo_set.enc sc_login.py sc_client.enc cocoon_convert.py'; if git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /tmp/kitrepo && (cd /tmp/kitrepo && cp $F $R/); then echo KIT_LATEST; else L=$(dirname "$(ls /home/user/ichigyo-start/ichigyo_set.enc /home/user/*/ichigyo_set.enc 2>/dev/null | head -1)"); (cd "$L" && cp $F $R/) && echo KIT_NOT_UPDATED; fi; ls $R
+R=/tmp/kit && rm -rf $R /tmp/kitrepo && mkdir -p $R; F='SETUP_LINK.md SETUP_PROJECT.md ai_handoff.py SETUP_SC.md SETUP_MAP.md ichigyo_state.py ichigyo_set.enc sc_login.py sc_client.enc cocoon_convert.py'; if git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /tmp/kitrepo && (cd /tmp/kitrepo && cp $F $R/); then echo KIT_LATEST; else L=$(dirname "$(ls /home/user/ichigyo-start/ichigyo_set.enc /home/user/*/ichigyo_set.enc 2>/dev/null | head -1)"); (cd "$L" && cp $F $R/) && echo KIT_NOT_UPDATED; fi; ls $R
 PY=$(command -v /usr/local/bin/python3.13 || command -v python3.13 || command -v python3); $PY -m pip install -q google-auth requests pillow google-generativeai pypdf
 rm -rf /tmp/set && mkdir -p /tmp/set
 # 1. 合言葉：2回目からは環境の ICHIGYO_PASS。環境に無いとき（初回など）、または下の openssl が環境の値で失敗したとき（欄に見本や別の文字が入っている）は export ICHIGYO_PASS='<最初の文の合言葉>'（表示しない）でもう一度。それで開けたら、7章の update_environment で環境の欄もその値に直す（お客さんは許可のボタンだけ）
@@ -130,7 +132,7 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
 1. 予告：「このあと確認の枠が出ます。いちばん下までスクロールして、黒い『環境を作成』のボタンを押してください」
 2. `create_environment`：名前は「ichigyo 〈ドメイン〉」（例：ichigyo example.com。`https://`・`www.`・最後の / は付けない。ブログが複数になっても見分けられるように。同じ名前が使われていれば、そのブログの続きなので6章のリンクから再開する）。以下この名前を〈環境の名前〉と書く、scope personal、`switch_session` は none。
    - 通信先：ブログのドメイン（`www.` 付きで動いているなら両方）、`api.meta.ai`、`suggestqueries.google.com`（ichigyo 本体がキーワードの候補を見るため）、`searchconsole.googleapis.com`・`oauth2.googleapis.com`（あとでサーチコンソールをつないだとき、お客さんに通信先を足してもらわずに済むよう、最初から入れておく）、`places.googleapis.com`・`www.google.com`・`www.googleapis.com`・`maps.googleapis.com`（あとで地図を入れるとき＝`SETUP_MAP.md` 用。同じ理由で最初から入れておく）
-   - 設定：`WP_SITE`（https://〜、最後の / なし）、`WP_USER`、`ICHIGYO_PASS`（合言葉。**必ずこの枠で入れる。お客さんに打ち込ませない**。お客さん自身の開始リンクにすでに入っている文字なので、許可の枠に出ても問題ない。チャットの文には書かない。**値は、最初の文の『合言葉:』のすぐ後ろの1語だけ**。その後ろに続く文、`claude/…` の枝の名前、URL は合言葉ではない）、`WP_APP_PASSWORD`＝`ここにブログのパスワードを貼る`、`MUSE_API_KEY`＝`ここにMetaの鍵を貼る`、`PLACES_API_KEY`＝`ここにGoogleの調べる用の鍵を貼る`、`MAPS_EMBED_KEY`＝`ここにGoogleの地図用の鍵を貼る`（**この見本の文字をそのまま入れる**。お客さんは見本をなぞって貼りかえるだけで済む。地図の2つは、あとで `SETUP_MAP.md` で貼ってもらう欄。見本だけが残っている間は、部品が空として扱う）
+   - 設定：`WP_SITE`（https://〜、最後の / なし）、`WP_USER`、`ICHIGYO_PASS`（合言葉。**必ずこの枠で入れる。お客さんに打ち込ませない**。お客さん自身の開始リンクにすでに入っている文字なので、許可の枠に出ても問題ない。チャットの文には書かない。**値は、最初の文の『合言葉:』のすぐ後ろの1語だけ**。その後ろに続く文、`claude/…` の枝の名前、URL は合言葉ではない）、`WP_APP_PASSWORD`＝`ここにアプリケーションパスワードを貼る`、`MUSE_API_KEY`＝`ここにMetaの鍵を貼る`、`PLACES_API_KEY`＝`ここにGoogleの調べる用の鍵を貼る`、`MAPS_EMBED_KEY`＝`ここにGoogleの地図用の鍵を貼る`（**この見本の文字をそのまま入れる**。お客さんは見本をなぞって貼りかえるだけで済む。地図の2つは、あとで `SETUP_MAP.md` で貼ってもらう欄。見本だけが残っている間は、部品が空として扱う）
    - repositories：このリポジトリ `nihongo1000/ichigyo-start`（公開。お客さんの置き場所は作らない）
 - 5章の文に、ICHIGYO_PASS を打ち込ませる手順を足さない（打ちまちがいで7章が止まるため）。6章の続きのリンクの文の最後には、いつも `合言葉: 〈合言葉〉` を付ける（最初の文に `ICHIGYO_KIT_BRANCH` のテスト用の指定があれば、それも同じ文のまま `合言葉:` の前に付ける）（この枠で入らなかったときや、環境の設定が消えたときに、7章で `update_environment` で入れ直すため）。
 3. 断られたら、もう一度は聞かない。お客さんへ「先ほどの枠で、ボタンを押してください」とだけ書く。
@@ -139,22 +141,25 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
 ## 5. 鍵を貼ってもらう（お客さんの作業はここだけ）
 環境の設定画面への行き方（毎回この文で書く）：「https://claude.ai/code を**新しいタブで**開き、左上の『＋ 新規作成』を押す → 入力の枠のすぐ下の、環境の名前（『Default』など）を押す →『環境を選択』を押す → 一覧の『〈環境の名前〉』（見当たらなければ『その他』にマウスを乗せ、右に出た一覧の中）にマウスを乗せると、右に歯車が出るので押す（『新しい環境』は押さない）」
 
-**5-1. ブログのパスワード**（1通）
+**5-1. ブログのアプリケーションパスワード**（1通。ログインのパスワードとは別のもの）
 「1. このリンクを押して、ブログの管理画面にログインしてください → 〈ブログ〉/wp-admin/profile.php
 2. 画面をいちばん下のほうに動かすと『アプリケーションパスワード』の欄があります。『新しいアプリケーションパスワード名』に ichigyo と入れて、青い『新しいアプリケーションパスワードを追加』を押してください
 3. 出てきた『xxxx xxxx xxxx …』の横の『コピー』を押してください（ボタンが無ければ、文字をマウスでなぞって選び、右クリック →『コピー』）。**ここから貼り終わるまで、ほかの物はコピーしないでください。このチャットにも貼らないでください**
 4. 〈環境の設定画面への行き方〉
-5. 『クラウド環境を編集』の画面のいちばん下の『環境変数』を押す → 『WP_APP_PASSWORD=』の右の『ここにブログのパスワードを貼る』の文字を、マウスでなぞって全部選び、右クリック →『貼り付け』（見本の文字と入れかわります）→ 右下の黒い『変更を保存』
+5. 『クラウド環境を編集』の画面のいちばん下の『環境変数』を押す → 『WP_APP_PASSWORD=』の右の『ここにアプリケーションパスワードを貼る』の文字を、マウスでなぞって全部選び、右クリック →『貼り付け』（見本の文字と入れかわります）→ 右下の黒い『変更を保存』
 『変更を保存』を押したらそのタブは閉じて、この画面に戻ってください（向こうの画面では話しかけません）。
 できたら『できた』と送ってください」
 
 **5-2. Muse（画像）の鍵**（「できた」が来たら1通）
-「1. このリンクを押して、Meta のアカウント（Facebook・Instagram と同じもの）でログインしてください → https://dev.meta.ai/
-2. 左のメニューの『Billing』を押し、右側の『Payment methods』の欄でカードを登録してください（カード番号と保存はご自身で）。画像1枚およそ1.5円です
-3. 左のメニューの『API keys』→『Create API key』を押して、出てきた長い文字の横の『コピー』を押してください（この文字は一度しか出ません。チャットには貼らないでください）
-4. 〈環境の設定画面への行き方〉→ 『クラウド環境を編集』の画面のいちばん下の『環境変数』を押す → 『MUSE_API_KEY=』の右の『ここにMetaの鍵を貼る』の文字を、マウスでなぞって全部選び、右クリック →『貼り付け』（見本の文字と入れかわります）→ 右下の黒い『変更を保存』
+「Meta の画面は英語です。読みにくいときは、画面の何もない所で右クリック →『日本語に翻訳』を押すと、日本語で読めます（ボタンの名前は下の英語のまま書いておきます）。
+1. このリンクを押して、Meta のアカウント（Facebook・Instagram と同じもの）でログインしてください。カードの登録の画面がまっすぐ開きます → https://dev.meta.ai/billing
+2. 『Billing』の画面を下に動かし、『Pay as you go』（使った分だけ払う形）の欄の右の『Payment methods』でカードを登録してください（カード番号と保存はご自身で）。画像1枚およそ1.5円です。**上の『Muse Code』（月額のプラン）と、左下の青い『View plans』は押さないでください**（ICHIGYO には要りません。左下の枠は『Not now』で閉じて大丈夫です）。リンクで開かなかったときは、左のメニューの『Settings』→『Billing』の順に押すと同じ画面が出ます
+3. 次に、このリンクを押してください。鍵の画面がまっすぐ開きます → https://dev.meta.ai/api-keys
+4. 『Create API key』を押して、出てきた長い文字の横の『コピー』を押してください（この文字は一度しか出ません。チャットには貼らないでください）
+5. 〈環境の設定画面への行き方〉→ 『クラウド環境を編集』の画面のいちばん下の『環境変数』を押す → 『MUSE_API_KEY=』の右の『ここにMetaの鍵を貼る』の文字を、マウスでなぞって全部選び、右クリック →『貼り付け』（見本の文字と入れかわります）→ 右下の黒い『変更を保存』
 できたら『できた』と送ってください」
-- 『Create API key』が押せない：カードの登録がまだ。2 に戻ってもらう。
+- 『Create API key』が押せない：カードの登録がまだ。1 のリンクに戻ってもらう。
+- リンクを押して Meta のトップ（「Build with Muse models」の黒い画面）が出たときは、ログインがまだ。右上からログインしてから、同じリンクをもう一度押してもらう。
 - **5-1 と 5-2 は両方とも必ず送る。** 5-2（Muse）の『できた』が来るまで6章に進まない（1回目のテストで Muse を飛ばし、7章でやり直しになった）。
 `DONE 5`。
 
@@ -173,11 +178,12 @@ cp $W/wp_auto/prompts/article_types/*.txt /home/user/ichigyo/tool/prompts/articl
 - 鍵の値は確かめるときも表示しない。確認は名前と個数だけ。
 - **ブログのサーバーが海外からのつながりを止めている**（WordPress の確認で 403、または『国外IP』『アクセス制限』の画面が返る）ときは、サーバーの種類を調べて（ネームサーバー・管理画面の作り）、1通で案内する。図解のページができたら、その URL を付ける。
   - エックスサーバー／シンレンタルサーバー：「1. https://secure.xserver.ne.jp/xapanel/login/xserver/ でログイン → 2.『サーバー管理』→『WordPress』の欄の『WordPressセキュリティ設定』→ 3. 〈ドメイン〉の『選択する』→ 4. 上のタブの『国外アクセス制限』→『REST API アクセス制限』の行だけ『OFFにする』を選ぶ（ほかはそのまま）→ 5. 右下の『設定する』（確認の画面が出たら『変更する』）」
-  - そのほか：サーバーの管理画面で『国外』『海外』『REST』の付く設定を探して、REST だけ OFF にしてもらう。
+  - エックスサーバーの文には、「4 の画面には『ダッシュボード』『XML-RPC API』『REST API』『wlwmanifest.xml』の4行が並びます。変えるのは『REST API アクセス制限』の行だけで、ほかの行は『ONにする（推奨）』のままにしてください」を足す（4行とも OFF にしてしまう人がいるため）。
+  - そのほか：サーバーの管理画面で『国外』『海外』『REST』の付く設定を探して、REST だけ OFF にしてもらう。（さくら・ConoHa WING・ロリポップなども、『国外』『海外』の付くアクセス制限がある。どの会社の画面かを見分けて書き、分からなければ、その会社の名前と「海外からのアクセス制限」を書いて、その画面の写真を送ってもらう。決まっていない手順を作らない）
 - 失敗したとき（1通だけ）：
   - `ENV_LEFTOVER 〈名前〉`：見本の文字（「ここに…を貼る」）が残ったまま、その前か後ろに鍵が貼られている。「〈名前〉の欄に見本の文字が残っています。＝の右を全部なぞって選び、もう一度『貼り付け』してください」と、該当の1通（5章）の行き方を付けて送り、そのあと6章のリンクをもう一度渡す。
   - `ENV_MISSING`：多くは、貼った鍵が前の行にくっついている。5章の該当の1通を「いちばん下の行の最後で Enter を押してから貼る」に直して送り、そのあと6章のリンクをもう一度渡す
-  - WordPress が 401：「ブログのパスワードが合っていないようです」＋5-1（名前は ichigyo2）→ 6章のリンク
+  - WordPress が 401：「ブログのアプリケーションパスワードが合っていないようです」＋5-1（名前は ichigyo2）→ 6章のリンク
   - 通信できない：`update_environment` で通信先を足す（許可の枠）
 - **7章の最後に、設定の欄とブログへのつながりを道具で確かめる**：`DONE 7` を足してから `python3 $W/wp_auto/scripts/setup_check.py all $W --stage 7 --online`。見るのは「欄があるか・見本の文字が残っていないか・形が合うか・ブログに届くか」だけで、値は出ない。`SETUP_CHECK OK` なら8章へ。`NG ENV_LEFTOVER`・`NG ENV_MISSING`・`NG WP_NG` は、すぐ上の「失敗したとき」の同じ名前の扱いをして（お客さんへ1通）、直ったあとにもう一度通す。`NG STEP_SKIPPED` は、印の無い章に戻ってやる。**`SETUP_CHECK OK` が出るまで8章に進まない。**
 `DONE 7` → push。
