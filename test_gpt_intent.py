@@ -53,7 +53,7 @@ class Intent(unittest.TestCase):
     def test_wp(self):
         wp=Mock(base=self.site+'/wp-json/wp/v2')
         wp.req.return_value=dict(id=8,status='draft',content=dict(raw=self.body))
-        with patch('gpt_similarity.check'),patch.dict(os.environ,ICHIGYO_INTENT_DIR=str(self.folder)):
+        with patch('gpt_similarity.check'),patch('gpt_regional.guard_body'),patch.dict(os.environ,ICHIGYO_INTENT_DIR=str(self.folder)):
             before_write(wp,'/posts/8',{'status':'publish'})
             for path,data in [('/posts',dict(content=self.body)),('/posts/8',dict(content='new'))]:
                 with self.assertRaisesRegex(SystemExit,'INTENT_NG'):before_write(wp,path,data)
