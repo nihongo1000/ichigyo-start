@@ -164,6 +164,22 @@ def phrases(text):
     return found
 
 
+# 文末の行き先の候補（丁寧体）。名前は ending() の返す形。
+DESTINATIONS = ('ません', 'ました', 'でした', 'でしょう', 'ください', 'ますか', 'ですか',
+                'ますね', 'ですね', 'ます', 'です', 'ませんか', 'ですよね', 'ますよ', 'ですよ',
+                'くださいね', 'ましょう')
+# 配布版 style_check.py の回数の上限（本文全体の出現回数）。行き先の空きにも当てる。
+STYLE_LIMITS = (('でしょう', r'でしょう', 8), ('ましょう', r'ましょう', 3),
+                ('ですよね', r'ですよね', 5), ('ですね', r'ですね[。！]', 6))
+# 読む人に押しつけがましく見えやすい形。採点で減点されやすいので、行き先の最後に回す。
+PUSHY = {'ますよ', 'ですよ', 'ませんか', 'くださいね', 'ましょう', 'ですよね'}
+
+
+def ending_limit(total):
+    """1種類の文末が許される最大の文数（全文の12%以内）。"""
+    return total * 12 // 100
+
+
 KINDS = (
     '文体混在', '壊れた文', '3文以上の段落', '1文段落率未達',
     '文末12%超', '同じ文末3連続', '同じ言い回し3回以上',
@@ -177,6 +193,8 @@ class ProseReport:
     single_count: int
     issues: dict
     endings: Counter
+    stream: tuple = ()
+    body: str = ''
 
     @property
     def counts(self):
@@ -196,12 +214,74 @@ class ProseReport:
         counts = ' / '.join(f'{kind}={count}' for kind, count in self.counts.items())
         return (f'地の文 {self.sentence_count}文 / 1文段落 {self.single_count}/{self.paragraph_count}\n'
                 f'{counts}\n'
-                f'文末の最多: ' + '、'.join(f'{key}={n}文' for key, n in self.endings.most_common(6)))
+                f'文末の最多: ' + '、'.join(f'{key}={n}文' for key, n in self.endings.most_common(6)) + '\n'
+                f'文末の上限: 1種類 {ending_limit(self.sentence_count)}文まで（全{self.sentence_count}文の12%）。'
+                f'文を足す・消す・つなぐと上限も動きます。')
+
+    def room(self):
+        """行き先ごとに、あと何文その文末にしてよいか。"""
+        limit = ending_limit(self.sentence_count)
+        result = {}
+        for key in DESTINATIONS:
+            free = limit - self.endings.get(key, 0)
+            for name, pattern, cap in STYLE_LIMITS:
+                if name == key:
+                    free = min(free, cap - len(re.findall(pattern, self.body)))
+            result[key] = free
+        return result
+
+    def ending_guide(self):
+        """文末の偏りを、何文・どの文・どの形へ直すかまで具体的に示す。"""
+        over = {key: n - ending_limit(self.sentence_count) for key, n in self.endings.items()
+                if n * 100 > self.sentence_count * 12}
+        if not over and not self.issues['同じ文末3連続']:
+            return []
+        stream = list(self.stream)
+        tails = [ending(s.prose)[0] for s in stream]
+        room = self.room()
+        free = [k for k in DESTINATIONS if k not in over and room[k] > 0 and k not in PUSHY]
+        free += [k for k in DESTINATIONS if k not in over and room[k] > 0 and k in PUSHY]
+        lines = ['直し方の案内（文末）: 指摘の文を全部変えない。下の数だけ、下の行き先へ変える。']
+        for key, need in sorted(over.items(), key=lambda item: -item[1]):
+            ranked = []
+            for i, tail in enumerate(tails):
+                if tail != key:
+                    continue
+                around = sum(1 for j in (i - 2, i - 1, i + 1, i + 2)
+                             if 0 <= j < len(tails) and tails[j] == key)
+                ranked.append((-around, i))
+            picks = [stream[i] for _, i in sorted(ranked)[:need + 2]]
+            lines.append(f'- 「{key}」は今{self.endings[key]}文、上限{ending_limit(self.sentence_count)}文。'
+                         f'ちょうど{need}文だけ別の形にする（候補{len(picks)}文から、言い直しが自然な{need}文を選ぶ）:')
+            lines.extend(f'    {s.place}: {s.text[:60]}' for s in picks)
+        start = 0
+        while start < len(tails):
+            end = start
+            while end + 1 < len(tails) and tails[end + 1] and tails[end + 1] == tails[start]:
+                end += 1
+            if tails[start] and end - start >= 2:
+                for middle in range(start + 1, end, 2):
+                    lines.append(f'- 「{tails[start]}」の3連続: 真ん中の {stream[middle].place} だけを、'
+                                 f'下の空きのある形に変える（上の数に含めてよい）。')
+            start = end + 1
+        if free:
+            lines.append('- 空きのある行き先（あと何文まで）: ' +
+                         '、'.join(f'「{k}」{room[k]}' for k in free))
+        lines.append('- 上限に達した形（ここへは変えない）: ' +
+                     ('、'.join(f'「{k}」' for k in DESTINATIONS if room[k] <= 0 or k in over) or 'なし'))
+        lines.append('- 形を変えるときは文の中身を言い直す。例: 「〜が必要です。」→「〜は欠かせません。」、'
+                     '「目安は月2回ほどです。」→「目安は月2回ほど。」（名詞で止める形は文ごとに別の形として数える）、'
+                     '迷う所だけ問いかけ「〜ますか？」。体験していない事を「〜ました」で作らない。'
+                     '「〜ますよ」「〜ませんか」「〜くださいね」は押しつけがましく見え、採点で減点されやすいので最後の手段。')
+        lines.append('- 文を足す・消す・つなぐと全体の文数と上限が変わるので、文末を直すときは文の数を変えない。'
+                     '直したあと、ほかの文末が上限を超えていないかこの案内で確かめる。')
+        return lines
 
     def render(self):
         lines = [self.summary()]
         for kind, problems in self.issues.items():
             lines.extend(f'FAIL [{kind}] {reason}' for reason in problems)
+        lines.extend(self.ending_guide())
         if not self.sentence_count:
             lines.append('FAIL 検査対象の地の文がありません。')
         return '\n'.join(lines + ['PROSE_OK' if self.passed else 'PROSE_NG'])
@@ -285,7 +365,8 @@ def analyze(content, tone='polite'):
             unit = '文' if len(places) == len(found) else '回'
             issues['同じ言い回し3回以上'].append(f'「{wording}」{len(found)}{unit}: ' + '、'.join(places))
     return ProseReport(len(stream), len(groups), single, issues,
-                       Counter({key: len(found) for key, found in endings.items()}))
+                       Counter({key: len(found) for key, found in endings.items()}),
+                       tuple(stream), '\n'.join(text for _, _, text in parser.paragraphs))
 
 
 def check_regional_review(content):
