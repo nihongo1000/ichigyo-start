@@ -5,10 +5,11 @@
 このプロジェクトは、note 自動投稿ツール ICHIGYO NOTE版 の担当です。会員さんは「プロジェクトの指示」に決まった文（`合言葉:` 入り）を貼っただけです。
 
 ## 毎回の準備（どのスレッドも、予約で始まったスレッドも、最初に1回）
+プロジェクトの指示に `ICHIGYO_KIT_BRANCH=〈枝の名前〉` の行があるとき（オーナーの試しだけ）は、下の1の前に `export ICHIGYO_KIT_BRANCH=〈枝の名前〉` をして、すでにある `/home/user/ichigyo-start` がその枝でなければ消して取り直す。
 ```bash
 # 1. 部品を取る（ほかのリポジトリには触れない）
 [ -d /home/user/ichigyo-start ] || git clone -q --depth 1 -b "${ICHIGYO_KIT_BRANCH:-main}" https://github.com/nihongo1000/ichigyo-start.git /home/user/ichigyo-start
-( cd /home/user/ichigyo-start && git pull -q --ff-only 2>/dev/null ); echo REPO_OK
+( cd /home/user/ichigyo-start && git fetch -q --depth 1 origin "${ICHIGYO_KIT_BRANCH:-main}" && git checkout -q -B "${ICHIGYO_KIT_BRANCH:-main}" FETCH_HEAD ) 2>/dev/null; echo REPO_OK
 ```
 2. プロジェクトの指示の `合言葉:` の後ろの1語を、ファイルにだけ置く（画面・記録・会員さんへの文に書かない）：
 ```bash
